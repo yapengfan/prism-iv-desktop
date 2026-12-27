@@ -1,0 +1,56 @@
+[
+  {
+    "id": "windows-11-taskbar-styler",
+    "version": "1.11.2",
+    "author": "m417z",
+    "license": "GPL-3.0",
+    "source": "https://github.com/ramensoftware/windhawk-mods/blob/88b19e106851e810d90f0962f69c327f8fb054b2/mods/windows-11-taskbar-styler.wh.cpp",
+    "sha256_lf": "91ff9039dfb79dd0c838ddab448329c7c5a8fea48919f3e6363387d3e2380e23",
+    "settings_sha256_lf": "e6b622768f495d6ae94ac50e9cdba1b0bf34ee3548a88bec36d02aa997166541"
+  },
+  {
+    "id": "windows-11-start-menu-styler",
+    "version": "1.8",
+    "author": "m417z",
+    "license": "GPL-3.0",
+    "source": "https://github.com/ramensoftware/windhawk-mods/blob/88b19e106851e810d90f0962f69c327f8fb054b2/mods/windows-11-start-menu-styler.wh.cpp",
+    "sha256_lf": "23cc778d1a99802f0d1a1838176704a2ef9fd4dfbe9821e74ab25f8fa86eb0d5",
+    "settings_sha256_lf": "f71e09314de06d233657b589e032b848d3bcb327ac9503d1651bee06b53ecc3d"
+  },
+  {
+    "id": "windows-11-file-explorer-styler",
+    "version": "1.7.2",
+    "author": "m417z",
+    "license": "GPL-3.0",
+    "source": "https://github.com/ramensoftware/windhawk-mods/blob/88b19e106851e810d90f0962f69c327f8fb054b2/mods/windows-11-file-explorer-styler.wh.cpp",
+    "sha256_lf": "0ebcaded0bcc97b13aaad4be192a5890baab8887aa3c9fc11b903ac47276aa00",
+    "settings_sha256_lf": "31ac657f41ee36dbfbcf90950bc7a2fa45392a4cffca69d762a9e5ecb77e33e9"
+  },
+  {
+    "id": "explorer-translucent-menus",
+    "version": "1.4.1",
+    "author": "alkali210",
+    "license": "GPL-3.0-or-later",
+    "source": "https://github.com/ramensoftware/windhawk-mods/blob/88b19e106851e810d90f0962f69c327f8fb054b2/mods/explorer-translucent-menus.wh.cpp",
+    "sha256_lf": "c43e5838aaae63334fd529154a2eb88dd34e3ab9cec14a206e22ac18d9d6a797",
+    "settings_sha256_lf": "59aaa005246811373936f4c9c49747ddd2dc529146b909ae2ae4ce59ef500f2f"
+  },
+  {
+    "id": "windows-11-settings-styler",
+    "version": "1.2.1",
+    "author": "m417z",
+    "license": "GPL-3.0",
+    "source": "https://github.com/ramensoftware/windhawk-mods/blob/88b19e106851e810d90f0962f69c327f8fb054b2/mods/windows-11-settings-styler.wh.cpp",
+    "sha256_lf": "0f83fd190adc2089e068b517694fbe180bb4e81be89d688f5a165718c7b9be2e",
+    "settings_sha256_lf": "59fef2103b93a4a74273a4baae6bbbb5a426feb7565a38d07cef5b647d156546"
+  },
+  {
+    "id": "windows-11-notification-center-styler",
+    "version": "1.8",
+    "author": "m417z",
+    "license": "GPL-3.0",
+    "source": "https://github.com/ramensoftware/windhawk-mods/blob/88b19e106851e810d90f0962f69c327f8fb054b2/mods/windows-11-notification-center-styler.wh.cpp",
+    "sha256_lf": "bde7d763e1d2e2f0be98c6ca6d85d65796975d6005405c5bdb388f565075d1ac",
+    "settings_sha256_lf": "f924c7886845f042c9ddb1f54c739b17e1c68cdaccec674b39d034bee876f61a"
+  }
+]

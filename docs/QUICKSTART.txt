@@ -1,0 +1,49 @@
+Prism IV Desktop  2.3.0 Beta 1
+Windows 11 x64   ·   中文界面   ·   免安装
+
+首次使用
+
+1. 请从 GitHub 的 v2.3.0-beta.1 发布页获取便携版。此版本未做 Authenticode 签名。
+   用 PowerShell 的 Get-FileHash 命令核对 ZIP 的 SHA-256 与发布页一致。
+   如果来源不明、校验失败或你不信任发布者，请勿运行。
+2. 将整个文件夹解压到自己账户下可写的本地固定磁盘目录。
+   请勿覆盖旧版本或从压缩包中直接运行。先保留已有版本及 Backup 目录。
+3. 双击 Prism.exe。左右方向键切换 15 套配色，点击日月图标切换明暗。
+   按 Esc 退出首次预览。若只想看预览，可在解压目录运行 .\Prism.exe --preview
+4. 选择「保留系统任务栏」可先试用控制中心及文件管理器。
+   选择「启用 Prism Dock」会暂时隐藏主屏幕任务栏，退出后交还给 Windows。
+   桌面上已运行另一份 Prism 时，此版本只提供预览。
+
+常用操作
+
+• 再次打开 Prism.exe，或单击托盘中的 Prism 图标，可进入控制中心。
+• 在「任务栏模式」切换 Dock / 原生任务栏。Dock 的上箭头打开原生托盘。
+• 在「材质与外观」调整主题、玻璃、图标、窗口外沿和贴边隐藏。
+• 在「系统入口」可选登录时自动启动。首次打开该功能默认静默、延迟 5 秒。
+  也可选择立即、10 秒或 30 秒。关闭开关可移除此目录的启动项。
+• 设为默认文件管理器和启用 Win+E 是两个选项。试用无需修改默认关联。
+  在 Prism 文件窗口中执行移动、删除、清空回收站等操作会真实影响文件。
+• 在「系统联动」选择已安装的兼容 Windhawk 便携版目录，再单独确认同步。
+  同步会备份、配置并启用六个模组，必要时启动 Windhawk。请在启用前阅读
+  THIRD_PARTY_NOTICES.md。不需要此功能时可以完全跳过。
+
+退出与卸载
+
+• 右键托盘图标，选「退出 Prism」。登录项、文件夹关联和模组配置会保留。
+• 如要卸载，先使用「恢复 Windows…」或在原目录运行 .\Prism.exe --restore
+  核对计划后选「恢复并退出」。已联动时可保留当前效果，或覆盖之后的改动并
+  还原首次备份。恢复没有完成时，请保留原目录与 Backup，阅读 RECOVERY.md。
+• 确认原生任务栏和文件夹入口正常、登录项已移除后，才考虑删除解压目录。
+  Windhawk 需要单独管理。Prism 不会卸载它或删除你的个人文件。
+
+隐私和支持
+
+设置、应用位置和恢复数据保存在程序目录。不要公开分享这个目录或备份。
+已知边界、构建方式、问题反馈和对应源码见下方链接。
+
+https://github.com/yapengfan/prism-iv-desktop/tree/v2.3.0-beta.1
+https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.0-beta.1
+https://github.com/yapengfan/prism-iv-desktop/issues
+
+Copyright (c) 2026 yapengfan and Prism IV Desktop contributors
+GPL-3.0-only. This program comes with no warranty. See LICENSE.
