@@ -1,22 +1,29 @@
-Prism IV Desktop  2.3.0 Beta 1
+Prism IV Desktop  2.3.0 Beta 2
 Windows 11 x64   ·   中文界面   ·   免安装
 
 首次使用
 
-1. 请从 GitHub 的 v2.3.0-beta.1 发布页获取便携版。此版本未做 Authenticode 签名。
+1. 请从 GitHub 的 v2.3.0-beta.2 发布页获取便携版。此版本未做 Authenticode 签名。
    用 PowerShell 的 Get-FileHash 命令核对 ZIP 的 SHA-256 与发布页一致。
    如果来源不明、校验失败或你不信任发布者，请勿运行。
 2. 将整个文件夹解压到自己账户下可写的本地固定磁盘目录。
-   请勿覆盖旧版本或从压缩包中直接运行。先保留已有版本及 Backup 目录。
-3. 双击 Prism.exe。左右方向键切换 15 套配色，点击日月图标切换明暗。
-   按 Esc 退出首次预览。若只想看预览，可在解压目录运行 .\Prism.exe --preview
-4. 选择「保留系统任务栏」可先试用控制中心及文件管理器。
-   选择「启用 Prism Dock」会暂时隐藏主屏幕任务栏，退出后交还给 Windows。
-   桌面上已运行另一份 Prism 时，此版本只提供预览。
+   请勿从压缩包中直接运行。首次使用请解压到空目录。升级前请先查看 RECOVERY.md。
+3. 双击 Prism.exe，在三个预设之间切换，使用左右箭头按钮浏览 15 套配色。
+   日月按钮切换明暗。按 Esc 取消。只想预览时可在解压目录运行 .\Prism.exe --preview
+   桌面上已运行另一份 Prism 时，此版本也只提供预览。
+4. 选择预设后确认。首次使用时，文件关联、Win+E、登录启动和系统联动需单独开启。
+
+• 轻量模式保留 Windows 任务栏和窗口外沿，关闭装饰动效。
+• 默认选中「Prism 推荐」。黑曜缎面深色，Dock 90%，10 px 圆角，浓雾玻璃。
+  Dock 替换主屏任务栏，窗口最大化时贴边隐藏。启用兼容窗口圆角和桌面选中描边。
+• 完整桌面沿用推荐外观，并打开文件管理器、登录启动、系统联动的设置引导。
+  这些设置都可以跳过。正常退出 Prism 会恢复原生任务栏。
 
 常用操作
 
 • 再次打开 Prism.exe，或单击托盘中的 Prism 图标，可进入控制中心。
+• 在「桌面预设」选择「切换预设」可重新选择。重新应用会重设外观和 Dock，
+  保留文件关联、登录项和已配置的联动。已开启的主题同步继续生效。
 • 在「任务栏模式」切换 Dock / 原生任务栏。Dock 的上箭头打开原生托盘。
 • 在「材质与外观」调整主题、玻璃、图标、窗口外沿和贴边隐藏。
 • 在「系统入口」可选登录时自动启动。首次打开该功能默认静默、延迟 5 秒。
@@ -41,8 +48,8 @@ Windows 11 x64   ·   中文界面   ·   免安装
 设置、应用位置和恢复数据保存在程序目录。不要公开分享这个目录或备份。
 已知边界、构建方式、问题反馈和对应源码见下方链接。
 
-https://github.com/yapengfan/prism-iv-desktop/tree/v2.3.0-beta.1
-https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.0-beta.1
+https://github.com/yapengfan/prism-iv-desktop/tree/v2.3.0-beta.2
+https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.0-beta.2
 https://github.com/yapengfan/prism-iv-desktop/issues
 
 Copyright (c) 2026 yapengfan and Prism IV Desktop contributors

@@ -8,7 +8,7 @@ using System.Windows.Media;
 using System.Windows.Input;
 
 namespace Prism {
- internal sealed class Board : Window {
+ internal sealed partial class Board : Window {
   readonly Host host;
   public int Tab {get;private set;}
   TextBox filter;
@@ -18,7 +18,8 @@ namespace Prism {
   LinkPanel links;
   LoginPanel login;
   readonly LoginShortcut loginSource;
-  static readonly string[] Sections={"窗口总览","系统入口","材质与外观","系统联动","任务栏模式"};
+  internal const int PresetsTab=5;
+  static readonly string[] Sections={"窗口总览","系统入口","材质与外观","系统联动","任务栏模式","桌面预设"};
   public Board(Host app,LoginShortcut startup=null){
    loginSource=startup;
    Activated+=(o,e)=>login?.Reload();
@@ -32,13 +33,13 @@ namespace Prism {
    PreviewKeyDown+=(o,e)=>{
      if(e.Key==Key.Escape){if(links?.CancelRestore()!=true)Close();e.Handled=true;}
      else if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.F){ShowTab(0);e.Handled=true;}
-     else if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key>=Key.D1&&e.Key<=Key.D5){ShowTab((int)e.Key-(int)Key.D1);e.Handled=true;}
+     else if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key>=Key.D1&&e.Key<=Key.D6){ShowTab((int)e.Key-(int)Key.D1);e.Handled=true;}
    };
   }
   void LinkChanged(){
    if(Dispatcher.HasShutdownStarted)return;
    if(!Dispatcher.CheckAccess()){Dispatcher.BeginInvoke(new Action(LinkChanged));return;}
-   links?.RefreshStatus();
+   links?.RefreshStatus();RefreshGuideStatus();
   }
   public void ShowTab(int t){
    Tab=t;
@@ -50,7 +51,7 @@ namespace Prism {
 
    var seg=UI.Row();
    for(int i=0;i<Sections.Length;i++){
-    int code=i;var choice=UI.Label(Sections[i],()=>ShowTab(code),98,36,i==t);
+    int code=i;var choice=UI.Label(Sections[i],()=>ShowTab(code),82,36,i==t);
     choice.ToolTip=Sections[i]+"   Ctrl + "+(i+1);
     seg.Children.Add(choice);
    }
@@ -59,9 +60,10 @@ namespace Prism {
    at(UI.Symbol("quit","退出 Prism",()=>host.Quit(),38,38,20),731,22);
    at(UI.Symbol("close","关闭控制中心",Close,38,38,20),781,22);
    root.MouseLeftButtonDown+=(s,e)=>{if(e.GetPosition(root).Y<76&&!e.Handled&&e.LeftButton==MouseButtonState.Pressed){try{DragMove();}catch(InvalidOperationException){}}};
-   rows=null;filter=null;count=null;first=null;links=null;login=null;
+   rows=null;filter=null;count=null;first=null;links=null;login=null;guideStatus=null;
    FrameworkElement body;
-   if(t==4)body=TaskbarPanel();
+   if(t==PresetsTab)body=PresetPanel();
+   else if(t==4)body=TaskbarPanel();
    else if(t==3)body=links=new LinkPanel(host.Link,()=>ShowTab(2));
    else if(t==2){
     var appearance=(Grid)Appearance.Build(()=>{host.Apply();ShowTab(2);});

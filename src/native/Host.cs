@@ -33,10 +33,11 @@ namespace Prism {
   FilesShortcut filesShortcut;
   long nextShortcutCheck;
   public void ReleaseBar(){inputs.Release();downloads.Clear();network?.Dispose();network=null;StopShortcut();overflow.Cancel();quickPlacement.Cancel();edges?.Reset();edges=null;session?.Dispose();session=null;}
-  public void ChooseBar(bool dock){
+  public void ChooseBar(bool dock)=>SwitchBar(dock,true);
+  void SwitchBar(bool dock,bool save){
     if(exiting)return;
     inputs.Release();downloads.Clear();overflow.Cancel();quickPlacement.Cancel();Dock.Dismiss();Visible(Dock,false);
-    Theme.ReplaceBar=dock;if(!smoke)Theme.Save();
+    Theme.ReplaceBar=dock;if(save&&!smoke)Theme.Save();
     if(session!=null){session.Set(false);if(dock&&!paused)session.Set(true);}
     if(dock){nextList=0;nextPinCheck=0;RefreshTasks();}
     Dock.Update(true);Reveal();if(dock&&!paused)Tick();if(board?.Tab==4)board.ShowTab(4);
@@ -50,6 +51,7 @@ namespace Prism {
   public IntPtr Active;
   Board board;
   RecoveryWindow recovery;
+  FirstRun presets;
   Browser browser;
   WindowState lastBrowserState;
   Forms.NotifyIcon tray;
@@ -136,6 +138,7 @@ namespace Prism {
   void Tray(){
    trayMenu=new Forms.ContextMenuStrip{ShowImageMargin=false};
    void add(string title,Action a){trayMenu.Items.Add(title,null,(s,e)=>a());}
+   add("桌面预设",()=>{if(paused)Pause();OpenBoard(Board.PresetsTab);});
    add("任务栏模式",()=>{if(paused)Pause();OpenBoard(4);});add("窗口总览",()=>Overview());add("系统入口",()=>OpenBoard(1));add("材质与外观",()=>OpenBoard(2));add("系统联动",()=>OpenBoard(3));add("文件资源管理器",()=>Launch("explorer"));
    trayMenu.Items.Add(new Forms.ToolStripSeparator());
    pauseItem=(Forms.ToolStripMenuItem)trayMenu.Items.Add("暂时隐藏 Prism",null,(s,e)=>Pause());
@@ -167,6 +170,7 @@ namespace Prism {
   }
   public void Resume(){if(paused)Pause();Reveal();OpenBoard(4);}
   public void OpenRecovery(){
+   if(presets!=null){presets.Activate();return;}
    if(smoke||exiting)return;
    if(recovery!=null){recovery.Activate();return;}
    if(Link.Busy||browser?.Working==true){Message("请先等待文件操作和主题同步完成。");return;}
@@ -180,6 +184,7 @@ namespace Prism {
    if(dialog.Completed)Quit();
   }
   public void Quit(){
+   if(presets!=null){presets.Activate();return;}
    if(recovery!=null){recovery.Activate();return;}
    if(exiting)return;
    if(browser?.Working==true){Message("文件操作进行中，请完成后再退出 Prism。");return;}
@@ -231,6 +236,7 @@ namespace Prism {
    foreach(var item in valid.AsEnumerable().Reverse())Do(item,"switch");
   }
   public void OpenBoard(int tab){
+   if(presets!=null){presets.Activate();return;}
    if(recovery!=null){recovery.Activate();return;}
    mission?.Close();
    Dock.Dismiss();
@@ -260,17 +266,20 @@ namespace Prism {
     });
    }
   }
+  void RefreshFileControls(){
+   if(board!=null&&(board.Tab==1||board.Tab==Board.PresetsTab))board.ShowTab(board.Tab);
+  }
   public void ToggleShortcut(){
    if(!DefaultFiles||paused||exiting)return;
    Theme.WinE=!Theme.WinE;Theme.Save();RefreshShortcut();
-   if(board?.Tab==1)board.ShowTab(1);
+   RefreshFileControls();
   }
   public void SetFiles(bool enabled){
    if(smoke||exiting)return;
    var msg=FolderDefault.Change(enabled);
    RefreshShortcut();
    if(msg!=null)Message(msg);
-   if(board?.Tab==1)board.ShowTab(1);
+   RefreshFileControls();
   }
   public void Files()=>ShowFiles(null,false);
   internal void DesktopFiles(int group){
@@ -501,7 +510,7 @@ namespace Prism {
       StopShortcut();Theme.WinE=false;Theme.Save();
       Message("Win+E 暂时无法接入，已交还 Windows。文件夹关联不受影响。");
      }
-     if(board?.Tab==1&&before!=filesShortcut)board.ShowTab(1);
+     if(before!=filesShortcut)RefreshFileControls();
    }
    Dock.ValidateSpring();
    if(overflow.Tracking)overflow.Poll(Dock);

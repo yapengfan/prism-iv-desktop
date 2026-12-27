@@ -9,6 +9,12 @@ Prism 以办公桌面为主。运行软件、找文件、切换窗口的路径�
 - `Shelf.cs`、`DockArt.cs` 和 `UI.cs` 共同决定图标尺寸、命中范围、悬停和焦点。优先读取本机图标。缺失时使用通用符号或字母，避免在源码中放入第三方品牌图形。
 - `src/shell-theme` 将主题映射到 Windows 原生面板。保持原有内容结构和文字可读性，支持减少动画。改变主题索引、颜色或模板后，按[构建说明](docs/BUILD.md)重建并审查全部配置。
 
+## 桌面预设
+
+- `DesktopPreset.cs` 定义首次推荐的 18 项参数。黑曜缎面深色的索引为 2，Dock 为 90%，圆角为 10 px，玻璃浓度为 4。推荐和完整桌面的外观一致。轻量模式不接管任务栏或其他窗口的外沿。
+- `FirstRun.cs` 使用独立的 `Theme.Paint` 给样例和控件着色。切换预览不能改变运行中的主题。方向键在预设组中切换预设，在组外切换配色。确认前允许取消。
+- `PresetPanel.cs` 复用现有的文件关联、登录设置和联动入口。首次启用和切换预设均不自动开启任何可选集成。已有开源版配置继续沿用，用户确认切换后才重设外观。
+
 ## 交互与性能
 
 - 初次运行先预览，允许保留原任务栏。无论是否安装可选组件，退出和恢复入口必须可达。恢复操作以取消为初始焦点。未完成项要能区分，并保留重试入口。
@@ -22,8 +28,11 @@ Prism 以办公桌面为主。运行软件、找文件、切换窗口的路径�
 
 | 示例 | 对应测试 | 数据 |
 | --- | --- | --- |
-| `start-dark.png` 和 `start-light.png` | `BetaSetupTest` 下的 `Welcome-00D/L` | 预览用通用图标 |
-| `appearance.png` | `ProductTest` 下的 `Board-appearance` | 测试 Dock 与控制中心 |
+| `start-dark.png` 和 `start-light.png` | `BetaSetupTest` 下的 `Welcome-02D/L` | 默认推荐预设 |
+| `light-mode.png`、`complete-mode.png` 和 `guide.png` | `BetaSetupTest` 下的 `Welcome-LightL`、`Welcome-CompleteD`、`Guide-dark` | 轻量、完整和设置引导 |
+| `cover.png` 和 `cover-compact.png` | `ShowcaseTest` 下的 `Showcase-night` 与 `Showcase-compact` | 黑曜缎面深色，演示任务和时间 |
+| `palettes.png` | `ShowcaseTest` 下的 `Showcase-palettes` | 15 组原生材质样例 |
+| `appearance.png` | `ShowcaseTest` 下的 `Showcase-day` | 黑曜缎面浅色，演示任务和时间 |
 | `files.png` | `FileTest` 下的 `FileCheck-*/home` | 示例目录、磁盘名与容量 |
 | `recovery.png` | `BetaSetupTest` 下的 `Restore-confirm` | 可重试的模拟恢复计划 |
 

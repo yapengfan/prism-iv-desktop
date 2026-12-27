@@ -39,9 +39,11 @@ namespace Prism
         readonly Color[] rays = new Color[4];
         double time, hover = -1, focus, intensity;
 
-        public Glass(string kind, double radius)
+        readonly Theme.Paint preview;
+        public Glass(string kind, double radius, Theme.Paint preview = null)
         {
             this.kind = kind;
+            this.preview = preview;
             corner = Math.Max(0, radius);
             IsHitTestVisible = false;
             Focusable = false;
@@ -126,21 +128,22 @@ namespace Prism
             if (size.Width < 1 || size.Height < 1) return;
             double radius = Math.Min(corner, .5 * Math.Min(size.Width, size.Height));
             Rect box = new Rect(size);
-            bool dark = Theme.Dark, satin = Theme.Index == 2;
+            var ink = preview ?? Theme.Ink;
+            bool dark = ink.Night, satin = ink.Palette == 2;
             bool dock = kind == "dock", bar = kind == "bar", finder=kind=="finder",paper=kind=="paper";
             bool surface = kind == "surface"||finder||paper;
-            double frost = Math.Min(4, Math.Max(0, Theme.Frost)) * .25;
-            Color left = Theme.Sea, right = Theme.Sun;
+            double frost = Math.Min(4, Math.Max(0, ink.Frost)) * .25;
+            Color left = ink.Sea, right = ink.Sun;
             Color ice = Mix(left, White, .22), gold = Mix(right, White, .38);
             if (kind == "thumb" || kind == "button")
             {
-                PaintThumb(dc, box, radius, ice, gold, dark, satin);
+                PaintThumb(dc, box, radius, ice, gold, dark, satin, ink);
                 return;
             }
 
             // Keep UI text independent of the wallpaper, especially on the
             // large, stationary work surfaces. Frost varies optical density.
-            Color body = dark ? Mix(Theme.Base, Black, .22) : Mix(Theme.Base, White, .63);
+            Color body = dark ? Mix(ink.Base, Black, .22) : Mix(ink.Base, White, .63);
             double opacity = paper?1:finder?(dark?.61:.68)+.275*frost:surface ? .908 + .080*frost : dock ? .766 + .211*frost : .846 + .147*frost;
             dc.DrawRoundedRectangle(Fill(body, opacity), null, box, radius, radius);
             double dye = satin ? .052 : (finder||paper?.155:dock ? .129 : bar ? .092 : .124);
@@ -149,7 +152,7 @@ namespace Prism
             {
                 dc.DrawRoundedRectangle(Pool(left, dye, -.04, 1, .62, .77), null, box, radius, radius);
                 dc.DrawRoundedRectangle(Pool(right, dye, 1.03, 1, .47, .83), null, box, radius, radius);
-                dc.DrawRoundedRectangle(Pool(Mix(Theme.Sky,White,.73), dark ? .25 : .7, .5, -.035, .61, .168), null, box, radius, radius);
+                dc.DrawRoundedRectangle(Pool(Mix(ink.Sky,White,.73), dark ? .25 : .7, .5, -.035, .61, .168), null, box, radius, radius);
             }
             else
             {
@@ -174,7 +177,7 @@ namespace Prism
             }
             if (dock)
             {
-                PrepareRays(size, dark, satin);
+                PrepareRays(size, dark, satin, ink);
                 var cut = new RectangleGeometry(box, radius, radius);
                 cut.Freeze();
                 dc.PushClip(cut);
@@ -186,7 +189,7 @@ namespace Prism
                 Edge(dc, box, radius, Fill(White,.085), 1.27, .55);
                 dc.PushOpacityMask(Ramp(0,0,0,1,Stop(0,White,.02),Stop(.36,White,.04),
                     Stop(.70,White,satin ? .12 : .55), Stop(1,White,satin ? .20 : .84)));
-                Edge(dc, box, radius, Ramp(0,.40,1,.60, Stop(0,ice), Stop(.35,Theme.Sky),
+                Edge(dc, box, radius, Ramp(0,.40,1,.60, Stop(0,ice), Stop(.35,ink.Sky),
                     Stop(.70,gold), Stop(1,White)), satin ? 1 : 1.65);
                 dc.Pop();
             }
@@ -201,7 +204,7 @@ namespace Prism
             if (!dark) Edge(dc, box, radius, Fill(Black,.165), .83);
         }
 
-        static void PaintThumb(DrawingContext dc, Rect box, double radius, Color ice, Color gold, bool dark, bool satin)
+        static void PaintThumb(DrawingContext dc, Rect box, double radius, Color ice, Color gold, bool dark, bool satin, Theme.Paint ink)
         {
             Brush face;
             if (satin)
@@ -213,12 +216,12 @@ namespace Prism
             else if (dark)
             {
                 face = Ramp(0,.44,1,.56,
-                    Stop(0,Mix(Color.FromRgb(1,31,36), Theme.Sea,.47),.95),
-                    Stop(.35,Mix(Color.FromRgb(21,38,61),Theme.Sky,.45),.92),
-                    Stop(.69,Mix(Color.FromRgb(48,37,54),Theme.Sun,.77),.97),
-                    Stop(1,Theme.Tint));
+                    Stop(0,Mix(Color.FromRgb(1,31,36), ink.Sea,.47),.95),
+                    Stop(.35,Mix(Color.FromRgb(21,38,61),ink.Sky,.45),.92),
+                    Stop(.69,Mix(Color.FromRgb(48,37,54),ink.Sun,.77),.97),
+                    Stop(1,ink.Tint));
             }
-            else face = Ramp(0,.40,1,.60, Stop(0,Mix(White, Theme.Sea,.41)),Stop(.52,White,.93),Stop(1,Mix(White,Theme.Sun,.48)));
+            else face = Ramp(0,.40,1,.60, Stop(0,Mix(White, ink.Sea,.41)),Stop(.52,White,.93),Stop(1,Mix(White,ink.Sun,.48)));
             dc.DrawRoundedRectangle(face,null,box,radius,radius);
             if (!satin)
             {
@@ -229,7 +232,7 @@ namespace Prism
             if (satin)
                 Edge(dc,box,radius,Ramp(0,.4,1,.6,Stop(0,ice,.49),Stop(.95,White,.42)),1.35);
             else
-                Edge(dc,box,radius,Ramp(0,.40,1,.60,Stop(0,ice), Stop(.27,Theme.Sky), Stop(.70,gold), Stop(1,White)),1.68);
+                Edge(dc,box,radius,Ramp(0,.40,1,.60,Stop(0,ice), Stop(.27,ink.Sky), Stop(.70,gold), Stop(1,White)),1.68);
         }
 
         static double[] MakeProfile()
@@ -257,7 +260,7 @@ namespace Prism
             return opacity;
         }
 
-        void PrepareRays(Size size, bool dark, bool satin)
+        void PrepareRays(Size size, bool dark, bool satin, Theme.Paint ink)
         {
             // Light intensity changes slowly along X. Sample it more densely
             // in the Y axis, where the bright core is only a few pixels tall.
@@ -278,10 +281,10 @@ namespace Prism
             radiusLimit=1535;
             while(radiusLimit>0&&intensity*(Profile[radiusLimit]+.701*Profile[radiusLimit])*288<1)radiusLimit--;
             radiusLimit+=2;
-            rays[0] = Theme.Sea;
-            rays[1] = Mix(Theme.Sky,White,.21);
-            rays[2] = Mix(Theme.Sun,White,.12);
-            rays[3] = Mix(Theme.Tint,White,.16);
+            rays[0] = ink.Sea;
+            rays[1] = Mix(ink.Sky,White,.21);
+            rays[2] = Mix(ink.Sun,White,.12);
+            rays[3] = Mix(ink.Tint,White,.16);
             DrawRays();
         }
 

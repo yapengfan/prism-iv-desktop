@@ -104,7 +104,7 @@ namespace Prism
                 int samples=0,all=0,seen=0,overview=0;
                 bool interaction=Path.GetFileName(file)=="InteractionTest.exe"||Path.GetFileName(file)=="MissionLiveTest.exe";
                 string initial="",stable="";
-                while(wall.ElapsedMilliseconds<(interaction||Path.GetFileName(file)=="DockMotionTest.exe"||Path.GetFileName(file)=="PressureTest.exe"||Path.GetFileName(file)=="AnimationBudgetTest.exe"||Path.GetFileName(file)=="SortGestureTest.exe"?20000:13500) && WaitForSingleObject(child.Process,90)==258)
+                while(wall.ElapsedMilliseconds<(Path.GetFileName(file)=="BetaSetupTest.exe"?35000:interaction||Path.GetFileName(file)=="DockMotionTest.exe"||Path.GetFileName(file)=="PressureTest.exe"||Path.GetFileName(file)=="AnimationBudgetTest.exe"||Path.GetFileName(file)=="SortGestureTest.exe"?20000:13500) && WaitForSingleObject(child.Process,90)==258)
                 {
                     long elapsed=wall.ElapsedMilliseconds;
                     int bits=Inspect(desktop,child.Pid,out string info);

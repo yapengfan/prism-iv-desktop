@@ -73,7 +73,7 @@ namespace Prism {
    double rad=held?8.5:hot?7.65:6.9;
    var sphere=new Rect(cx-rad,mid-rad,2*rad,2*rad);
    dc.DrawEllipse(Fill(Black,dark?.28:.16),null,new Point(cx,mid+1.15),rad+.6,rad+.6);
-   PaintThumb(dc,sphere,rad,ice,gold,dark,false);
+   PaintThumb(dc,sphere,rad,ice,gold,dark,false,Theme.Ink);
    Edge(dc,sphere,rad,Fill(dark?White:Theme.Accent,dark?.95:.88),dark?.94:1.1);
    if(focus)dc.DrawEllipse(null,Fine(Fill(Theme.Accent,.95),1.2),pos,10.15,10.15);
   }

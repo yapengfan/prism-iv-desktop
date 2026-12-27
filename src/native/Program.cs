@@ -7,12 +7,12 @@ using System.Windows;
 using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Prism IV Desktop")]
-[assembly: AssemblyInformationalVersion("2.3.0-beta.1")]
+[assembly: AssemblyInformationalVersion("2.3.0-beta.2")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 yapengfan and Prism IV Desktop contributors")]
 [assembly: AssemblyProduct("Prism IV Desktop")]
 [assembly: AssemblyDescription("桌面工具栏 · 窗口总览 · 文件管理")]
-[assembly: AssemblyVersion("2.3.0.0")]
-[assembly: AssemblyFileVersion("2.3.0.0")]
+[assembly: AssemblyVersion("2.3.0.1")]
+[assembly: AssemblyFileVersion("2.3.0.1")]
 
 namespace Prism {
  internal static class Program {
@@ -99,10 +99,12 @@ namespace Prism {
     app.Exit+=(s,e)=>{request?.Unregister(null);restoreRequest?.Unregister(null);files?.Dispose();host?.ReleaseBar();};
     app.Startup+=(s,e)=>{
       bool first=!smoke&&!Theme.Configured;
+      bool guide=false;
       if(first||blocked!=null){
        var welcome=new FirstRun(false,blocked);
        welcome.ShowDialog();
        if(!welcome.Accepted){app.Shutdown();return;}
+       guide=welcome.Choice.Mode==PresetMode.Complete;
       }
       host=new Host(smoke);
       host.Start(quiet);
@@ -119,9 +121,10 @@ namespace Prism {
          app.Dispatcher.BeginInvoke(new Action(()=>{if(!app.Dispatcher.HasShutdownStarted)host.OpenRecovery();}));
         }catch(InvalidOperationException){}
        },null,Timeout.Infinite,false);
-       if(first&&!Theme.ReplaceBar)host.OpenBoard(4);
+       if(guide)host.OpenBoard(Board.PresetsTab);
+       else if(first&&!Theme.ReplaceBar)host.OpenBoard(4);
       }
-      if(!smoke&&!quiet){
+      if(!smoke&&!quiet&&!guide){
        if(Theme.ReplaceBar)host.Message("点击 Dock 的上箭头可查看系统托盘。再次打开 Prism 可切回原生任务栏。");
        else if(atLogin)host.Message("Prism 已启动。可从系统托盘打开控制中心。");
       }

@@ -20,13 +20,11 @@ namespace Prism {
     public static int FileSize=100, DockIconSize=100, OuterEdges=1;
     public static bool CanSave=true;
     public static string SettingsPath=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Prism.ini");
-    static Color[] c,f;
     static Theme(){Use(0);}
     public static void Use(int index){
         Index=Math.Max(0,Math.Min(Art.Palettes.Length-1,index));
         var p=Art.Palettes[Index];
         Dark=p[2]=="night";
-        c=Array.ConvertAll(p[3].Split(' '),Hex);f=Array.ConvertAll(p[4].Split(' '),Hex);
     }
     public static Color Hex(string s){
         int n=int.Parse(s.TrimStart('#'),NumberStyles.HexNumber,CultureInfo.InvariantCulture);
@@ -38,34 +36,51 @@ namespace Prism {
     public static SolidColorBrush B(Color x, double opacity=1){
         var b=new SolidColorBrush(x){Opacity=opacity};b.Freeze();return b;
     }
-    public static Color Sea=>Index<5?f[0]:Blend(c[2],f[1],.50);
-    public static Color Sky=>Index<5?f[1]:Blend(f[1],c[1],.36);
-    public static Color Sun=>Index<5?f[2]:Blend(c[1],f[2],.55);
-    public static Color Tint=>Index<5?f[3]:Blend(f[2],Colors.White,.6);
-    public static Color Pearl=>c[0];
-    public static Color Base=>Dark?c[3]:c[0];
-    public static Color Accent=>Dark?Blend(Sea,Colors.White,.54):Blend(c[2],c[3],.68);
-    // The same immutable paint is shared by visible labels and selections.
-    // Keep only the active palette; replacement is automatic on day/night changes.
-    sealed class Paint {
-        public readonly int Palette=Index;
-        public readonly bool Night=Dark;
-        public readonly Brush Text=B(Hex(Dark?"f5f6fb":"161b24")), Muted=B(Hex(Dark?"bec5d1":"475163"));
-        public readonly Brush Hover=B(Dark?Colors.White:Hex("202438"),Dark?.120:.075);
-        public readonly Brush Line=B(Dark?Colors.White:Hex("292b3e"),Dark?.13:.15);
-        public readonly Brush Row=B(Dark?Blend(Hex("343e50"),Sea,.20):Blend(Hex("d6e7f2"),Sea,.15),.92);
-        public readonly Brush Select,Rim;
-        public Paint(){
-            Color backdrop=Blend(Base,Dark?Hex("778793"):Colors.White,Dark?.28:.65);
-            var b=new LinearGradientBrush(Blend(backdrop,Sea,Dark?.25:.26),Blend(backdrop,Sun,Dark?.27:.27),9);
-            b.GradientStops.Add(new GradientStop(Blend(backdrop,Dark?Colors.White:Sky,Dark?.115:.23),.53));
+    // A preview owns its colours. Browsing palettes never mutates the desktop
+    // or exposes transient settings to a file window or a pending sync.
+    internal sealed class Paint {
+        public readonly int Palette,Frost;
+        public readonly bool Night,Duo;
+        public readonly Color Sea,Sky,Sun,Tint,Pearl,Base,Accent;
+        public readonly Brush Text,Muted,Hover,Line,Row,Select,Rim;
+        public Paint(int index,bool dark,int frost,bool duo){
+            Palette=index;Night=dark;Frost=frost;Duo=duo;
+            var p=Art.Palettes[index];
+            var c=Array.ConvertAll(p[3].Split(' '),Hex);
+            var f=Array.ConvertAll(p[4].Split(' '),Hex);
+            Sea=index<5?f[0]:Blend(c[2],f[1],.50);
+            Sky=index<5?f[1]:Blend(f[1],c[1],.36);
+            Sun=index<5?f[2]:Blend(c[1],f[2],.55);
+            Tint=index<5?f[3]:Blend(f[2],Colors.White,.6);
+            Pearl=c[0];Base=dark?c[3]:c[0];
+            Accent=dark?Blend(Sea,Colors.White,.54):Blend(c[2],c[3],.68);
+            Text=B(Hex(dark?"f5f6fb":"161b24"));Muted=B(Hex(dark?"bec5d1":"475163"));
+            Hover=B(dark?Colors.White:Hex("202438"),dark?.120:.075);
+            Line=B(dark?Colors.White:Hex("292b3e"),dark?.13:.15);
+            Row=B(dark?Blend(Hex("343e50"),Sea,.20):Blend(Hex("d6e7f2"),Sea,.15),.92);
+            Color backdrop=Blend(Base,dark?Hex("778793"):Colors.White,dark?.28:.65);
+            var b=new LinearGradientBrush(Blend(backdrop,Sea,dark?.25:.26),Blend(backdrop,Sun,dark?.27:.27),9);
+            b.GradientStops.Add(new GradientStop(Blend(backdrop,dark?Colors.White:Sky,dark?.115:.23),.53));
             b.Freeze();Select=b;
-            b=new LinearGradientBrush(Colors.White,Dark?Sun:Sea,15){Opacity=Dark?.28:.56};
+            b=new LinearGradientBrush(Colors.White,dark?Sun:Sea,15){Opacity=dark?.28:.56};
             b.Freeze();Rim=b;
         }
     }
     static Paint paint;
-    static Paint Ink=>paint!=null&&paint.Palette==Index&&paint.Night==Dark?paint:(paint=new Paint());
+    internal static Paint Ink {
+        get {
+            var p=paint;
+            if(p!=null&&p.Palette==Index&&p.Night==Dark&&p.Frost==Frost&&p.Duo==Duo)return p;
+            return paint=new Paint(Index,Dark,Frost,Duo);
+        }
+    }
+    public static Color Sea=>Ink.Sea;
+    public static Color Sky=>Ink.Sky;
+    public static Color Sun=>Ink.Sun;
+    public static Color Tint=>Ink.Tint;
+    public static Color Pearl=>Ink.Pearl;
+    public static Color Base=>Ink.Base;
+    public static Color Accent=>Ink.Accent;
     public static Brush Text=>Ink.Text;
     public static Brush Muted=>Ink.Muted;
     public static Brush Hover=>Ink.Hover;

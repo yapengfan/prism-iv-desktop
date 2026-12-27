@@ -17,13 +17,14 @@ namespace Prism {
         if(!cache.TryGetValue(path,out g)){g=Geometry.Parse(path);g.Freeze();cache.Add(path,g);}
         return g;
     }
-    public static FrameworkElement Icon(string name,double size,Brush ink){
+    public static FrameworkElement Icon(string name,double size,Brush ink,Theme.Paint palette=null){
+        palette=palette??Theme.Ink;
         string[] paths;
         if(!Art.Paths.TryGetValue(name,out paths))paths=Art.Paths["grid"];
         var canvas=new Canvas{Width=32,Height=32,IsHitTestVisible=false};
-        if(Theme.Duo&&paths.Length>=3)canvas.Children.Add(new Path{Data=G(paths[2]),Fill=Theme.B(Theme.Accent,.3)});
+        if(palette.Duo&&paths.Length>=3)canvas.Children.Add(new Path{Data=G(paths[2]),Fill=Theme.B(palette.Accent,.3)});
         for(int i=0;i<Math.Min(2,paths.Length);i++)
-         canvas.Children.Add(new Path{Data=G(paths[i]),Stroke=i==1&&Theme.Duo?Theme.B(Theme.Accent):ink,StrokeThickness=32*(size<14?1.02:size<20?1.30:size<=32?1.5:2.0)/size,
+         canvas.Children.Add(new Path{Data=G(paths[i]),Stroke=i==1&&palette.Duo?Theme.B(palette.Accent):ink,StrokeThickness=32*(size<14?1.02:size<20?1.30:size<=32?1.5:2.0)/size,
              StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,StrokeLineJoin=PenLineJoin.Round});
         return new Viewbox{Width=size,Height=size,Child=canvas,IsHitTestVisible=false};
     }
@@ -42,7 +43,7 @@ namespace Prism {
         foreach(var el in items)if(el!=null)s.Children.Add(el);return s;
     }
     public static T Gap<T>(T el,double x,double y=0,double r=0,double b=0) where T:FrameworkElement{el.Margin=new Thickness(x,y,r,b);return el;}
-    public static ControlTemplate ButtonTemplate(double radius,Type target=null){
+    public static ControlTemplate ButtonTemplate(double radius,Type target=null,Theme.Paint palette=null){
         var border=new FrameworkElementFactory(typeof(Border));
         border.SetValue(Border.CornerRadiusProperty,new CornerRadius(radius));
         border.SetValue(Border.BackgroundProperty,new TemplateBindingExtension(Control.BackgroundProperty));
@@ -56,18 +57,18 @@ namespace Prism {
         border.AppendChild(presenter);
         var template=new ControlTemplate(target??typeof(Button)){VisualTree=border};
         var focus=new Trigger{Property=UIElement.IsKeyboardFocusedProperty,Value=true};
-        focus.Setters.Add(new Setter(Border.BorderBrushProperty,Theme.B(Theme.Accent),"Frame"));
+        focus.Setters.Add(new Setter(Border.BorderBrushProperty,Theme.B((palette??Theme.Ink).Accent),"Frame"));
         focus.Setters.Add(new Setter(Border.BorderThicknessProperty,new Thickness(1),"Frame"));
         template.Triggers.Add(focus);return template;
     }
-    public static Button Btn(UIElement content,string label,Action action,double width=double.NaN,double height=36,double radius=11,bool hover=true){
-        var b=new Button{Content=content,BorderThickness=new Thickness(0),BorderBrush=Brushes.Transparent,Background=Brushes.Transparent,Foreground=Theme.Text,FontFamily=Font,Height=height,Width=width,Cursor=Cursors.Hand,Padding=new Thickness(0),
-           HorizontalContentAlignment=HorizontalAlignment.Center,VerticalContentAlignment=VerticalAlignment.Center,Template=ButtonTemplate(radius),RenderTransformOrigin=new Point(.5,.5)};
+    public static Button Btn(UIElement content,string label,Action action,double width=double.NaN,double height=36,double radius=11,bool hover=true,Theme.Paint palette=null){
+        var b=new Button{Content=content,BorderThickness=new Thickness(0),BorderBrush=Brushes.Transparent,Background=Brushes.Transparent,Foreground=(palette??Theme.Ink).Text,FontFamily=Font,Height=height,Width=width,Cursor=Cursors.Hand,Padding=new Thickness(0),
+           HorizontalContentAlignment=HorizontalAlignment.Center,VerticalContentAlignment=VerticalAlignment.Center,Template=ButtonTemplate(radius,null,palette),RenderTransformOrigin=new Point(.5,.5)};
         AutomationProperties.SetName(b,label);
         if(action!=null)b.Click+=(s,e)=>{e.Handled=true;action();};
         if(hover){
          Brush previous=null;
-         b.MouseEnter+=(s,e)=>{previous=b.Background;b.Background=Theme.Hover;};
+         b.MouseEnter+=(s,e)=>{previous=b.Background;b.Background=(palette??Theme.Ink).Hover;};
          b.MouseLeave+=(s,e)=>{b.Background=previous??Brushes.Transparent;};
         }
         var st=new ScaleTransform(1,1);b.RenderTransform=st;
@@ -79,12 +80,13 @@ namespace Prism {
         b.PreviewMouseLeftButtonDown+=(s,e)=>scale(.93);b.LostMouseCapture+=(s,e)=>scale(1);
         return b;
     }
-    public static Button Symbol(string key,string label,Action a,double w=36,double h=36,double size=20){
-        var b=Btn(Icon(key,size,Theme.Text),label,a,w,h);b.ToolTip=label;ToolTipService.SetInitialShowDelay(b,550);return b;
+    public static Button Symbol(string key,string label,Action a,double w=36,double h=36,double size=20,Theme.Paint palette=null){
+        var b=Btn(Icon(key,size,(palette??Theme.Ink).Text,palette),label,a,w,h,palette:palette);b.ToolTip=label;ToolTipService.SetInitialShowDelay(b,550);return b;
     }
-    public static Button Label(string text,Action a,double w=double.NaN,double h=35,bool selected=false){
-        var b=Btn(T(text,14,null,selected),text,a,w,h,12,!selected);
-        if(selected){b.Background=Theme.Select;b.BorderBrush=Theme.Rim;b.BorderThickness=new Thickness(.85);}
+    public static Button Label(string text,Action a,double w=double.NaN,double h=35,bool selected=false,Theme.Paint palette=null){
+        var ink=palette??Theme.Ink;
+        var b=Btn(T(text,14,ink.Text,selected),text,a,w,h,12,!selected,palette);
+        if(selected){b.Background=ink.Select;b.BorderBrush=ink.Rim;b.BorderThickness=new Thickness(.85);}
         return b;
     }
     public static Grid Surface(FrameworkElement bg,FrameworkElement fg){

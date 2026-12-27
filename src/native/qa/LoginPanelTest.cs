@@ -51,7 +51,7 @@ namespace Prism {
       throw new Exception("overlap "+title+" "+c+" "+r);
     rects.Add(r);
    }
-   if(controls.Length<36)throw new Exception("missing controls "+controls.Length);
+   if(controls.Length<(b.Tab==Board.PresetsTab?18:36))throw new Exception("missing controls "+controls.Length);
    var labels=Walk(view).OfType<TextBlock>().Where(t=>new[]{"登录时自动启动","静默启动","延迟加载","5 秒"}.Contains(t.Text))
       .Select(t=>t.TransformToAncestor(view).Transform(new Point(0,t.ActualHeight*.5)).Y).ToArray();
    if(labels.Length!=4||labels.Max()-labels.Min()>1.5)throw new Exception("misaligned login labels");
@@ -91,6 +91,15 @@ namespace Prism {
      Geometry(board);Shot(board,"Obsidian");
      Toggle("LoginSilent");Select(10);await Task.Delay(290);
      Check(Active()&&!source.Read().Plan.Silent&&source.Read().Plan.Seconds==10&&By("LoginDelay10").IsChecked==true,"non-silent ten seconds");
+     board.ShowTab(Board.PresetsTab);Geometry(board);
+     Check(Active()&&By("LoginSilent").IsChecked==false&&By("LoginDelay10").IsChecked==true,
+           "preset guide sees real startup preferences from system tab");
+     Select(5);Toggle("LoginSilent");
+     Check(source.Read().Plan.Silent&&source.Read().Plan.Seconds==5,"guide edits same disposable shortcut");
+     board.ShowTab(1);Geometry(board);
+     Check(Active()&&By("LoginSilent").IsChecked==true&&By("LoginDelay5").IsChecked==true,
+           "guide changes read back on system tab");
+     Toggle("LoginSilent");Select(10);
      board.ShowTab(2);board.ShowTab(1);Geometry(board);
      Check(Active()&&By("LoginSilent").IsChecked==false&&By("LoginDelay10").IsChecked==true,"switch tabs and read back");
      var sourceKey=PresentationSource.FromVisual(board);
@@ -114,7 +123,7 @@ namespace Prism {
      foreach(int i in Enumerable.Range(0,15)){
       Theme.Use(i);
       foreach(bool dark in new[]{false,true}){
-       Theme.Dark=dark;board.ShowTab(1);Geometry(board);
+       Theme.Dark=dark;board.ShowTab(Board.PresetsTab);Geometry(board);board.ShowTab(1);Geometry(board);
        if(!Active()||By("LoginDelay5").IsChecked!=true||By("LoginSilent").IsChecked!=true)throw new Exception("theme reset");
       }
      }

@@ -1,45 +1,62 @@
-# Prism IV Desktop
-
-Windows 11 上的玻璃 Dock、窗口总览与文件管理器。保留熟悉的 Windows 应用，用一套可以调整的光带、边缘和线形图标串起日常操作。
-
-**[下载 2.3.0 Beta 1 便携版](https://github.com/yapengfan/prism-iv-desktop/releases/download/v2.3.0-beta.1/Prism-IV-Desktop-v2.3.0-beta.1-win-x64.zip)**　·　[发布说明与校验值](https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.0-beta.1)　·　[恢复与卸载](docs/RECOVERY.md)　·　[从源码构建](docs/BUILD.md)
-
-Windows 11 x64 · 中文界面 · GPL-3.0-only · 预发布版本，程序未签名
-
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="docs/media/start-light.png">
-  <img src="docs/media/start-dark.png" alt="东京午夜主题的首次启动窗口。可切换配色和明暗，保留原生任务栏或启用 Prism Dock。" width="760">
+  <source media="(max-width: 640px)" srcset="docs/media/cover-compact.png">
+  <img src="docs/media/cover.png" width="100%" alt="Prism IV Desktop 2.3.0 Beta 2。黑曜缎面深色的控制中心和玻璃 Dock。">
 </picture>
 
-## 先预览，再决定
+<p align="center">
+  <strong><a href="https://github.com/yapengfan/prism-iv-desktop/releases/download/v2.3.0-beta.2/Prism-IV-Desktop-v2.3.0-beta.2-win-x64.zip">下载便携版</a></strong>&nbsp; · &nbsp;<a href="https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.0-beta.2">发布说明</a>&nbsp; · &nbsp;<a href="docs/GALLERY.md">预览</a>&nbsp; · &nbsp;<a href="docs/RECOVERY.md">恢复</a>
+</p>
 
-1. 下载上方的 `win-x64.zip`，核对[校验值](https://github.com/yapengfan/prism-iv-desktop/releases/download/v2.3.0-beta.1/SHA256SUMS.txt)。完整解压到当前账户可写的本地空目录。请保留已有版本和备份。
-2. 双击 `Prism.exe`。左右方向键切换配色，点日月按钮切换深浅。按 Esc 取消，不会启用桌面功能。只想看材质时，可在解压后的程序目录执行 `.\Prism.exe --preview`。
-3. 选择「保留系统任务栏」打开控制中心，或选择「启用 Prism Dock」暂时隐藏主屏幕任务栏。另一个 Prism 桌面正在运行时，仅提供预览。
-4. 单击托盘中的 Prism 图标或再次打开程序进入控制中心。首次使用时，登录自启、文件夹关联、Win+E、其他窗口外沿和系统联动均默认关闭。
+**Prism IV Desktop** 为 Windows 11 x64 提供玻璃 Dock、窗口总览和文件管理器。回到桌面时 Dock 常显，窗口最大化时自动收起，鼠标靠近底边即可唤出。
 
-校验下载包可在 PowerShell 中运行以下命令。请将结果与校验文件中相同文件名对应的一行比较。校验失败或来源不明时请勿运行。
+## 选择你的桌面
+
+首次打开默认选中 **Prism 推荐**。选择预设后，可以先试配色和明暗，再决定是否应用。
+
+- **轻量模式**　保留 Windows 任务栏和原有窗口外沿，使用 Prism 控制中心与文件管理器，关闭装饰动效。
+- **Prism 推荐**　黑曜缎面深色、90% Dock、10 px 圆角和浓雾玻璃，配合双色图标、流光与漏斗动效。
+- **完整桌面**　沿用推荐外观，引导设置文件管理器、登录启动和系统联动。每一项都可以跳过。
+
+[对比三种预设](docs/GALLERY.md) · 在「桌面预设 → 切换预设」随时重选。重新应用会重设外观和 Dock，保留已有的文件关联、登录项和联动选择。
+
+## 一条 Dock，十五套配色
+
+每套都有深浅两种表现。黑曜缎面的反光更克制，东京午夜使用青色与暖金色光带。Dock 和文件图标可以分别缩放。
+
+![15 套配色的 Dock 玻璃、选中态与双色图标对照，按程序内顺序排列](docs/media/palettes.png)
+
+## 开始使用
+
+1. 下载 `win-x64.zip`，核对 [SHA-256](https://github.com/yapengfan/prism-iv-desktop/releases/download/v2.3.0-beta.2/SHA256SUMS.txt)。这是中文界面的预发布版本，**程序未签名**。将压缩包完整解压到当前账户可写的本地空目录。
+2. 双击 `Prism.exe`。用配色名称两侧的箭头浏览，日月按钮切换明暗。按 Esc 取消。已有另一份 Prism 在运行时，只能预览。你也可以主动运行 `.\Prism.exe --preview`。
+3. 选好预设后点击右下角按钮。推荐和完整桌面会启用兼容窗口圆角与桌面选中描边。Dock 暂时隐藏主屏任务栏，正常退出时恢复。单击托盘中的 Prism 图标或再次打开程序进入控制中心。
+
+初次设置时，**文件夹关联、Win+E、登录自启与 Windhawk 联动都需要单独开启**。从 Beta 1 升级请先阅读[升级说明](docs/RECOVERY.md)，保留原目录及备份。Beta 2 可读取原开源版偏好，不会自动套用推荐参数。
+
+<details>
+<summary>在 PowerShell 中核对下载包</summary>
 
 ```powershell
-Get-FileHash .\Prism-IV-Desktop-v2.3.0-beta.1-win-x64.zip -Algorithm SHA256
+Get-FileHash .\Prism-IV-Desktop-v2.3.0-beta.2-win-x64.zip -Algorithm SHA256
 ```
 
-## 日常使用
+请将结果与校验文件中同名 ZIP 的一行比较。校验失败或来源不明时请勿运行。
 
-| 功能 | 操作 |
+</details>
+
+## 日常操作
+
+| 功能 | 使用方式 |
 | --- | --- |
-| Dock | 跟随系统固定项或拖动自定排序。使用本机应用图标，缺失时使用通用符号。通过右侧入口查看托盘、显示桌面、打开回收站 |
-| 窗口 | 在总览中切换、排列或最小化窗口。可保存常用布局。兼容窗口可选圆角与细边 |
-| 文件 | 标签页、列表、网格、分栏、预览、搜索、拖放、框选和回收站。试用无需改文件夹关联 |
-| 外观 | 15 套配色，各有深浅两种表现。可调整圆角、玻璃浓度、Dock 与图标尺寸、贴边隐藏和动效 |
-| 开机与负载 | 「系统入口」中手动开启登录自启。支持静默与 0、5、10、30 秒延迟。忙时可暂停装饰动效 |
-| 原生面板 | 另行安装兼容 Windhawk 和六个模组后可联动任务栏、开始菜单、资源管理器、右键菜单、Windows 设置、通知与快捷设置 |
+| Dock | 跟随 Windows 固定项或拖动调整顺序，使用本机应用图标。右侧提供托盘、显示桌面和回收站入口 |
+| 窗口 | 在总览中切换、排列或保存布局。选择贴边隐藏时，在屏幕底边稍停即可唤出 Dock |
+| 文件 | 使用标签页、列表、网格、分栏、搜索、预览、拖放和框选。可分别选择文件夹入口和 Win+E |
+| 登录与负载 | 支持静默启动，立即或延迟 5、10、30 秒加载。忙时可暂停装饰动效 |
+| 系统面板 | 可选联动任务栏、开始菜单、资源管理器、右键菜单、Windows 设置、通知与快捷设置 |
 
-![控制中心的材质与外观页面和 Dock](docs/media/appearance.png)
+![东京午夜配色的 Prism 文件管理器，显示常用文件夹和示例磁盘](docs/media/files.png)
 
-![Prism 文件管理器的此电脑页面](docs/media/files.png)
-
-图片由项目的 Windows 界面渲染。应用、磁盘和文件使用演示数据。**启用文件管理器后，文件操作会真实作用于磁盘。** 便携版没有内置第三方品牌图标、壁纸或参考视频。
+展示图使用程序的实际组件和示例数据。**运行程序后，文件操作会真实作用于磁盘。** 便携版不内置第三方品牌图标、壁纸或参考视频。
 
 ## 系统联动与退出
 
@@ -72,4 +89,6 @@ Copyright © 2026 yapengfan and Prism IV Desktop contributors · [GNU GPL v3.0 o
 
 ## English quick start
 
-Prism IV Desktop is a portable Dock, window overview and file manager for Windows 11 x64. The interface is in Simplified Chinese. Download the [unsigned beta](https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.0-beta.1), verify the ZIP against `SHA256SUMS.txt` and extract it to a new writable folder. Run `Prism.exe --preview` to explore all 15 palettes without changing the desktop. On first launch the left choice keeps the Windows taskbar. The right choice enables the Prism Dock. File operations affect real data. Windhawk integration is optional. Run `Prism.exe --restore` from the same folder before removing the app, and keep backups until recovery succeeds.
+Prism IV Desktop is a portable glass Dock, window overview and file manager for Windows 11 x64. The interface is in Simplified Chinese. Download the [unsigned beta](https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.0-beta.2), check the ZIP against `SHA256SUMS.txt`, then extract it to a writable folder. Run `Prism.exe --preview` to try all three presets and 15 palettes without applying changes.
+
+Light keeps the Windows taskbar. Recommended starts with Obsidian Satin and a 90% edge-hiding Dock. Complete adds an optional setup guide. File associations, Win+E, sign-in startup and Windhawk sync require separate opt-in. File operations affect real data. Use `Prism.exe --restore` from the same folder before removal, and keep backups until recovery succeeds.
