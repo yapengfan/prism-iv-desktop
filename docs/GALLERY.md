@@ -1,6 +1,6 @@
 # 桌面预览
 
-[返回首页](../README.md)　·　[下载便携版](https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.0)　·　[查看 15 套配色](media/palettes.png)
+[返回首页](../README.md)　·　[下载便携版](https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.1)　·　[查看 15 套配色](media/palettes.png)
 
 ## Prism 推荐
 

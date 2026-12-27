@@ -16,7 +16,7 @@
 需要完整的 Windows 桌面环境。本项目使用 Windows 的 .NET Framework 运行时引用、WPF、Windows Runtime 和系统 SDK。编译脚本从标准安装目录中选择最高版本的 x64 SDK。建议在本地可写的短路径中解压或检出标签。
 
 ```powershell
-git clone --branch v2.3.0 --depth 1 https://github.com/yapengfan/prism-iv-desktop.git
+git clone --branch v2.3.1 --depth 1 https://github.com/yapengfan/prism-iv-desktop.git
 Set-Location .\prism-iv-desktop
 .\build.ps1
 .\src\native\bin\Prism.exe --preview
@@ -43,6 +43,8 @@ Set-Location .\prism-iv-desktop
 - 便携版只使用 `scripts/package.ps1` 列出的六个文件。归档后读回每项并核对散列。默认构建不签名、不上传，也不修改启动项和系统主题。
 - `qa/LifecycleTest.cs` 在临时目录创建 Windows 注册表文件，用进程私有的句柄测试文件夹打开和浏览，使用临时快捷方式测试登录项。数据仅在临时文件中，不会修改实际文件夹关联或登录项。需要 Windows 的 `offreg.dll`。对应接口见微软的 [ORCreateHive](https://learn.microsoft.com/en-us/windows/win32/devnotes/orcreatehive) 和 [RegLoadAppKey](https://learn.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-regloadappkeyw)。
 - `qa/DisplayFitTest.cs` 检查当前屏幕工作区，并在 196 组模拟坐标中检查窗口、分屏与托盘位置。覆盖范围见[兼容性记录](COMPATIBILITY.md)。
+- `qa/GlassBusyTest.cs` 在离屏位图上模拟合成器未归还缓冲区，检查上一帧是否保留、锁是否配对、恢复后的像素是否一致。此测试依赖 .NET Framework 4.8 的 WPF 内部字段，仅编译进测试程序。
+- `qa/BinTest.cs` 在隔离桌面中给文件窗口加载两万条模拟记录，验证绘制受阻时重复请求、异步完成和列表刷新的行为。模拟写入不会调用系统清空或还原命令。
 
 ## 可选的 Windhawk 命令行测试
 
@@ -65,7 +67,7 @@ try {
 
 ## 可选的发行签名
 
-**GitHub 上的 2.3.0 便携包未签名。** 默认构建不接触证书。发行维护者如已有当前用户证书库中的可信代码签名证书，可用下面的命令构建另行签名的副本。两个变量分别代表证书指纹和维护者信任的 HTTPS 时间戳服务。签名会向该服务申请时间戳。
+**GitHub 上的 2.3.1 便携包未签名。** 默认构建不接触证书。发行维护者如已有当前用户证书库中的可信代码签名证书，可用下面的命令构建另行签名的副本。两个变量分别代表证书指纹和维护者信任的 HTTPS 时间戳服务。签名会向该服务申请时间戳。
 
 ```powershell
 .\build.ps1 -Test -Package -SigningThumbprint $thumbprint -TimestampServer $timestampServer

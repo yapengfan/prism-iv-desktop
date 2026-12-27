@@ -136,6 +136,40 @@ namespace Prism {
    Check(changes==2&&sample.Count==0&&!Find(b,"清空回收站").IsEnabled&&!Find(b,"还原所选项目").IsEnabled,"fixture only cleared once with prompt");
    Shot(b,"Empty");
   }
+  // Exercise the actual confirmation, busy guard and async reload on the
+  // same dispatcher as the stalled Glass sample. Never use the shell writer.
+  static async Task LargeBin(Browser b,List<Item> sample){
+   const int count=20000;
+   Check(RecycleStore.Fixture!=null&&sample.Count==0,"isolated empty fixture");
+   sample.AddRange(Enumerable.Range(0,count).Select(i=>new Item{
+    Id="large-"+i,Name="示例 "+(i%100)+".txt",Original=@"D:\示例",Size="1 KB",Deleted="2026-12-27 10:00"}));
+   void Run(string name)=>typeof(Browser).GetMethod(name,flags).Invoke(b,null);
+   bool Loading()=>Field<bool>(b,"loading");
+   Run("Reload");
+   for(int i=0;i<100&&Loading();i++)await Task.Delay(20);
+   Check(!Loading()&&Field<IList>(b,"visible").Count==count,"20000 rows including duplicate display names");
+   var complete=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+   int calls=0;bool exact=false;
+   RecycleStore.FixtureChange=(keys,empty)=>{
+    ++calls;
+    exact=empty&&keys.Length==count&&new HashSet<string>(keys).SetEquals(sample.Select(x=>x.Id));
+    return complete.Task;
+   };
+   Dialog(b,"清空回收站","永久清空","Bulk");
+   Check(b.Working&&exact&&calls==1&&!Find(b,"清空回收站").IsEnabled,"one confirmed snapshot, action disabled while pending");
+   await GlassBusyTest.WithBusySurface(async draw=>{
+    for(int i=0;i<8;i++){
+     draw();Run("EmptyBin");await Task.Delay(24);
+    }
+    Check(b.Working&&calls==1,"repeated requests ignored while drawing");
+    sample.Clear();
+    await Task.Run(()=>complete.SetResult(true));
+    for(int i=0;i<80&&(b.Working||Loading());i++){draw();await Task.Delay(20);}
+    Check(b.Dispatcher.CheckAccess()&&!b.Working&&!Loading()&&calls==1&&
+          Field<IList>(b,"visible").Count==0&&Field<string>(b,"failure")==""&&!Find(b,"清空回收站").IsEnabled,
+          "one async completion and successful reload while the frame is still blocked");
+   });
+  }
   [STAThread]static int Main(string[] args){
    var n=new StringBuilder(120);
    if(!args.SequenceEqual(new[]{"--smoke"})||!GetUserObjectInformationW(GetThreadDesktop(GetCurrentThreadId()),2,n,240,out _)||
@@ -152,7 +186,7 @@ namespace Prism {
        Deleted="2026-12-26  14:"+Math.Max(0,57-i).ToString("D2"),Folder=i==1||i==6}).ToList();
      RecycleStore.Fixture=()=>rows.ToList();
      host=new Host(true);host.Start();b=new Browser(RecycleStore.Location,FileArt.SampleComputer,()=>new[]{@"C:\",@"D:\"});b.Show();
-     await Task.Delay(630);await Exercise(b,rows);await Task.Delay(1800);
+     await Task.Delay(630);await Exercise(b,rows);await LargeBin(b,rows);await Task.Delay(1800);
     }catch(Exception ex){result=1;File.AppendAllText(log,ex.ToString());}
     finally{b?.Close();if(host==null)app.Shutdown();else host.Quit();}
    };

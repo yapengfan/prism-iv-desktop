@@ -32,6 +32,9 @@ namespace Prism
             brush.Freeze();return brush;
         }
         WriteableBitmap field;
+        static readonly Duration NoWait = new Duration(TimeSpan.Zero);
+        long busySince;
+        bool replaceTexture;
         int[] pixels;
         double[] scanY;
         int[] firstRow;
@@ -273,7 +276,13 @@ namespace Prism
                 scanY = new double[height];
                 double delta=2048.0/height, row=delta*.5;
                 for (int y=0; y<height; ++y,row+=delta)scanY[y]=row;
+                replaceTexture = true;
+            }
+            if (replaceTexture)
+            {
                 field = new WriteableBitmap(width,height,96,96,PixelFormats.Pbgra32,null);
+                busySince = 0;
+                replaceTexture = false;
             }
             intensity = satin ? .074 : dark ? .947 : .42;
             // Beyond this monotone profile distance, even two fully overlapping
@@ -313,6 +322,7 @@ namespace Prism
         // Keep the original 12 s optical motion and 2:3 harmonic timing.
         void DrawRays()
         {
+            if (replaceTexture) return; // The next retained draw binds a new image.
             int w = field.PixelWidth, h = field.PixelHeight;
             var profile = Profile;
             var opacity = HaloOpacity;
@@ -376,9 +386,23 @@ namespace Prism
             }
             // A single contiguous Pbgra32 copy avoids WritePixels(Array)'s
             // per-frame pinning wrapper. Keep the WPF lock short.
-            field.Lock();
+            // The compositor can keep the previous frame indefinitely. Never
+            // block the shared Dock / Files dispatcher waiting for it.
+            if (!field.TryLock(NoWait))
+            {
+                long now = System.Diagnostics.Stopwatch.GetTimestamp();
+                if (busySince == 0) busySince = now;
+                else if (now - busySince >= 2L * System.Diagnostics.Stopwatch.Frequency)
+                {
+                    // Keep the last image visible until OnRender can replace it.
+                    replaceTexture = true;
+                    InvalidateVisual();
+                }
+                return;
+            }
             try
             {
+                busySince = 0;
                 Marshal.Copy(target, 0, field.BackBuffer, target.Length);
                 field.AddDirtyRect(new Int32Rect(0,0,w,h));
             }

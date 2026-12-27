@@ -7,12 +7,12 @@ using System.Windows;
 using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Prism IV Desktop")]
-[assembly: AssemblyInformationalVersion("2.3.0")]
+[assembly: AssemblyInformationalVersion("2.3.1")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 yapengfan and Prism IV Desktop contributors")]
 [assembly: AssemblyProduct("Prism IV Desktop")]
 [assembly: AssemblyDescription("桌面工具栏 · 窗口总览 · 文件管理")]
-[assembly: AssemblyVersion("2.3.0.2")]
-[assembly: AssemblyFileVersion("2.3.0.2")]
+[assembly: AssemblyVersion("2.3.1.0")]
+[assembly: AssemblyFileVersion("2.3.1.0")]
 
 namespace Prism {
  internal static class Program {

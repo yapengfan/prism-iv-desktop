@@ -19,6 +19,7 @@ try{
     Invoke-PrismCheck ShowcaseTest
     Invoke-PrismCheck ResourceTest
     Invoke-PrismCheck DockCostTest
+    Invoke-PrismCheck GlassBusyTest
     Invoke-PrismCheck ShellCostTest
     Invoke-PrismCheck PreviewCostTest
     Invoke-PrismCheck MetadataCostTest
@@ -66,7 +67,7 @@ try{
     $result=$LASTEXITCODE
     Get-Content -LiteralPath .\qa\drag-desktop.log -Encoding utf8
     if($result){throw "Isolated marquee and drop checks failed with $result"}
-    & .\compile.ps1 -Main Prism.BinTest -Out 'qa\BinTest.exe' -Files ($production+'qa\BinTest.cs')
+    & .\compile.ps1 -Main Prism.BinTest -Out 'qa\BinTest.exe' -Files ($production+@('qa\BinTest.cs','qa\GlassBusyTest.cs'))
     & .\qa\LiveSmoke.exe .\qa\BinTest.exe --smoke
     $result=$LASTEXITCODE
     Get-Content -LiteralPath .\qa\bin-test.log -Encoding utf8

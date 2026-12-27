@@ -49,7 +49,7 @@ namespace Prism {
    var metal=new LinearGradientBrush(Theme.Hex(night?"fcfdff":"161b31"),Theme.Hex(night?"a9bbe7":"455787"),70);
    var mark=UI.Icon("prism",68,metal);
    dc.DrawImage(Capture(mark,68,68,2),new Rect(90,97,68,68));
-   Label(dc,"VERSION   2.3.0",20,183,118,Theme.Text,FontWeights.SemiBold,"Consolas");
+   Label(dc,"VERSION   2.3.1",20,183,118,Theme.Text,FontWeights.SemiBold,"Consolas");
    Label(dc,"Prism IV",100,88,198,Theme.Text,FontWeights.SemiBold);
    Label(dc,"Desktop",102,88,294,metal,FontWeights.Light);
    Label(dc,"玻璃 Dock、窗口总览与文件管理",26,96,470,Theme.Text,FontWeights.Medium);
@@ -95,7 +95,7 @@ namespace Prism {
     dc.DrawRectangle(new LinearGradientBrush(Theme.Base,Color.FromArgb(0,3,4,7),90),null,rect);
     dc.DrawImage(Capture(UI.Icon("prism",72,Theme.Text),72,72,2),new Rect(72,69,72,72));
     Label(dc,"Prism IV Desktop",82,170,47,Theme.Text,FontWeights.SemiBold);
-    Label(dc,"Windows 11    /    2.3.0",26,78,184,Theme.Muted,FontWeights.Medium);
+    Label(dc,"Windows 11    /    2.3.1",26,78,184,Theme.Muted,FontWeights.Medium);
     var pane=new Rect(69,272,846,548);
     Shadow(dc,pane,10,.47);dc.DrawImage(control,pane);
     var dock=new Rect(44,903,896,896*ratio);

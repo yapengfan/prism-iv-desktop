@@ -169,7 +169,7 @@ namespace Prism {
    timer.Stop();
    if(backdrop==null||ink.Palette!=Choice.Ink.Palette||ink.Night!=Choice.Ink.Night)backdrop=Studio(Choice.Ink);
    ink=Choice.Ink;
-   Header("2.3.0",Choice.Radius);
+   Header("2.3.1",Choice.Radius);
    Text(preview?"预览桌面效果":reapply?"切换桌面预设":"选择桌面预设",36,67,26,ink.Text,true);
    Modes();PreviewStage();Palette();
    bool light=!Choice.Dock,full=Choice.Mode==PresetMode.Complete;
