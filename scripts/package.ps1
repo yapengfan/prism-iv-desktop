@@ -3,7 +3,7 @@
 # screenshots, backups and any optional tools in a developer's working tree.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$version = '2.3.0-beta.2'
+$version = '2.3.0'
 $folder = "Prism-IV-Desktop-v$version"
 $out = Join-Path $root 'artifacts'
 [void][IO.Directory]::CreateDirectory($out)
@@ -16,7 +16,7 @@ $files = [ordered]@{
     'LICENSE' = 'LICENSE'
 }
 $exe = Get-Item -LiteralPath (Join-Path $root $files['Prism.exe'])
-if ($exe.VersionInfo.ProductVersion -ne $version -or $exe.VersionInfo.FileVersion -ne '2.3.0.1') {
+if ($exe.VersionInfo.ProductVersion -ne $version -or $exe.VersionInfo.FileVersion -ne '2.3.0.2') {
     throw "Unexpected executable version $($exe.VersionInfo.ProductVersion)"
 }
 $zip = Join-Path $out "$folder-win-x64.zip"
@@ -48,6 +48,8 @@ try {
             if ($inputHash -ne $zipHash) { throw "Archive verification failed for $($item.Key)" }
         }
     } finally { $check.Dispose() }
+    & (Join-Path $root 'src\native\qa\PackageTest.exe') --archive $temp
+    if ($LASTEXITCODE) { throw 'Extracted package check failed.' }
     [IO.File]::Move($temp, $zip, $true)
 } finally {
     if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp }

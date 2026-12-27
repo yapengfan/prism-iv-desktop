@@ -183,17 +183,14 @@ namespace Prism
                 StaysOpen=true,AllowsTransparency=true,PopupAnimation=PopupAnimation.None};
             var panel=new StackPanel{Margin=new Thickness(6)};
             var surface=UI.Surface(new Glass("paper",13),panel);
-            var area=System.Windows.Forms.Screen.FromHandle(new WindowInteropHelper(this).Handle).WorkingArea;
+            var area=LayoutSlot.Work(System.Windows.Forms.Screen.FromHandle(new WindowInteropHelper(this).Handle));
             var dpi=VisualTreeHelper.GetDpi(this);
             bool split=area.Width/2/dpi.DpiScaleX>=MinWidth&&area.Height/dpi.DpiScaleY>=MinHeight;
             void Tile(bool left){
                 if(Immersive)ToggleFullscreen();
                 WindowState=WindowState.Normal;
-                int half=area.Width/2;
-                Width=(left?half:area.Width-half)/dpi.DpiScaleX;
-                Height=area.Height/dpi.DpiScaleY;
-                Left=(area.Left+(left?0:half))/dpi.DpiScaleX;
-                Top=area.Top/dpi.DpiScaleY;
+                var rect=DisplayFit.Logical(LayoutSlot.Split(area,left?"left":"right"),dpi.DpiScaleX,dpi.DpiScaleY);
+                if(!rect.IsEmpty)DisplayFit.Position(this,rect);
             }
             void Add(string label,string icon,string hint,Action action,bool enabled=true){
                 var row=Columns(26,-1,59);

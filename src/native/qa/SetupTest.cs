@@ -16,13 +16,13 @@ using System.Windows.Media.Imaging;
 namespace Prism {
  // Only run under LiveSmoke on a non-interactive desktop. No shell session or
  // live restore operation is created by this fixture.
- internal static class BetaSetupTest {
+ internal static class SetupTest {
   [DllImport("kernel32.dll")]static extern uint GetCurrentThreadId();
   [DllImport("user32.dll")]static extern IntPtr GetThreadDesktop(uint id);
   [DllImport("user32.dll",CharSet=CharSet.Unicode)]
   static extern bool GetUserObjectInformationW(IntPtr h,int i,StringBuilder name,uint length,out uint needed);
   static readonly string root=AppDomain.CurrentDomain.BaseDirectory;
-  static readonly string log=Path.Combine(root,"beta-setup.log");
+  static readonly string log=Path.Combine(root,"setup.log");
   static void Check(bool ok,string msg){
    if(!ok)throw new Exception(msg);
    File.AppendAllText(log,"PASS "+msg+Environment.NewLine);
@@ -280,10 +280,10 @@ namespace Prism {
   [STAThread]static int Main(){
    var desk=new StringBuilder(280);
    if(!GetUserObjectInformationW(GetThreadDesktop(GetCurrentThreadId()),2,desk,560,out _)||!desk.ToString().StartsWith("PrismQA"))return 20;
-   var dir=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"PrismBeta-"+Guid.NewGuid().ToString("N"))).FullName;
+   var dir=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"PrismSetup-"+Guid.NewGuid().ToString("N"))).FullName;
    var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
    app.Startup+=async(s,e)=>{
-    File.WriteAllText(log,"Prism beta setup, private desktop"+Environment.NewLine);
+    File.WriteAllText(log,"Prism setup, private desktop"+Environment.NewLine);
     try{await Scenarios(dir);Directory.Delete(dir);app.Shutdown(0);}
     catch(Exception error){File.AppendAllText(log,error.ToString());app.Shutdown(1);}
    };

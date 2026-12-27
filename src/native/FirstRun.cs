@@ -20,10 +20,7 @@ namespace Prism {
    Title=title;
    WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;
    AllowsTransparency=true;Background=Brushes.Transparent;
-   WindowStartupLocation=WindowStartupLocation.CenterScreen;
-   var area=SystemParameters.WorkArea;
-   double scale=Math.Min(1,Math.Min((area.Width-32)/W,(area.Height-32)/H));
-   Width=Math.Floor(W*scale);Height=Math.Floor(H*scale);
+   DisplayFit.Position(this,DisplayFit.Sheet(DisplayFit.Work(this),W,H));
    PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Escape){e.Handled=true;Close();}};
   }
   protected T At<T>(T item,double x,double y) where T:UIElement{
@@ -172,7 +169,7 @@ namespace Prism {
    timer.Stop();
    if(backdrop==null||ink.Palette!=Choice.Ink.Palette||ink.Night!=Choice.Ink.Night)backdrop=Studio(Choice.Ink);
    ink=Choice.Ink;
-   Header("2.3.0  /  BETA 2",Choice.Radius);
+   Header("2.3.0",Choice.Radius);
    Text(preview?"预览桌面效果":reapply?"切换桌面预设":"选择桌面预设",36,67,26,ink.Text,true);
    Modes();PreviewStage();Palette();
    bool light=!Choice.Dock,full=Choice.Mode==PresetMode.Complete;

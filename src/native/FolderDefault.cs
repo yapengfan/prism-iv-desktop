@@ -13,37 +13,43 @@ namespace Prism {
   static readonly string Owner=typeof(FolderDefault).Assembly.Location;
   static bool Equal(string a,string b)=>String.Equals(a,b,StringComparison.OrdinalIgnoreCase);
   [DllImport("shell32.dll")]static extern void SHChangeNotify(int what,uint flags,IntPtr a,IntPtr b);
-  sealed class Binding {
+  internal sealed class Binding {
+   readonly RegistryKey user,classes;
+   readonly string owner;
    readonly string backup,description,command,root;
    readonly string[] paths,verbs;
-   public Binding(){
+   internal Binding(RegistryKey user,RegistryKey classes,string owner){
+    this.user=user;this.classes=classes;this.owner=owner;
     root="Folder";
     verbs=new[]{"open","explore"};
-    command="\""+Owner+"\" --folder \"%1\"";
-    backup=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Backup","FileManager.before.txt");
+    command="\""+owner+"\" --folder \"%1\"";
+    backup=Path.Combine(Path.GetDirectoryName(owner),"Backup","FileManager.before.txt");
     description="HKCU Folder open/explore command and DelegateExecute were absent.";
     paths=new[]{Prefix+root,Prefix+root+@"\shell"}.Concat(verbs.SelectMany(v=>
        new[]{Prefix+root+@"\shell\"+v,Prefix+Key(v)})).ToArray();
    }
    string Key(string verb)=>root+@"\shell\"+verb+@"\command";
    bool Here(string verb,bool merged=false){
-    using(var k=merged?Registry.ClassesRoot.OpenSubKey(Key(verb)):Registry.CurrentUser.OpenSubKey(Prefix+Key(verb))){
+    using(var k=merged?classes.OpenSubKey(Key(verb)):user.OpenSubKey(Prefix+Key(verb))){
      return Equal(k?.GetValue("") as string,command)&&k?.GetValue("DelegateExecute") as string=="";
     }
    }
    public bool Active=>verbs.All(v=>Here(v)&&Here(v,true));
-   public bool Owned=>verbs.Any(v=>Here(v));
+   bool ReferencesUs(string verb){
+    using(var k=user.OpenSubKey(Prefix+Key(verb)))return Equal(k?.GetValue("") as string,command);
+   }
+   public bool Owned=>verbs.Any(ReferencesUs);
    void Free(string verb){
-    using(var k=Registry.CurrentUser.OpenSubKey(Prefix+Key(verb))){
+    using(var k=user.OpenSubKey(Prefix+Key(verb))){
      if(k!=null&&k.GetValueNames().Any(n=>Names.Any(a=>Equal(n,a))))
         throw new IOException("检测到已有的文件管理器关联，已保留。");
     }
    }
-   static bool Exists(string path){using(var k=Registry.CurrentUser.OpenSubKey(path))return k!=null;}
+   bool Exists(string path){using(var k=user.OpenSubKey(path))return k!=null;}
    public void Prepare(){
     foreach(var v in verbs)Free(v);
     Directory.CreateDirectory(Path.GetDirectoryName(backup));
-    var rows=new[]{Owner,description}.Concat(paths.Select(x=>Exists(x)?"1":"0")).ToArray();
+    var rows=new[]{owner,description}.Concat(paths.Select(x=>Exists(x)?"1":"0")).ToArray();
     if(File.Exists(backup)){
       if(!File.ReadAllLines(backup).SequenceEqual(rows))throw new IOException("入口与备份不一致，已保留现状。");
       return;
@@ -55,7 +61,7 @@ namespace Prism {
    public void Set(){
     foreach(var v in verbs){
       Free(v);
-      using(var k=Registry.CurrentUser.CreateSubKey(Prefix+Key(v))){
+      using(var k=user.CreateSubKey(Prefix+Key(v))){
         if(k.GetValueNames().Any(n=>Names.Any(a=>Equal(n,a))))throw new IOException("已有其他关联，已停止修改。");
         k.SetValue("",command,RegistryValueKind.String);
         try{
@@ -71,9 +77,11 @@ namespace Prism {
    public void Restore(){
     bool removed=false;
     foreach(var verb in verbs){
-     if(!Here(verb))continue;
-     using(var k=Registry.CurrentUser.OpenSubKey(Prefix+Key(verb),true)){
-      if(k==null||!Equal(k.GetValue("") as string,command)||k.GetValue("DelegateExecute") as string!="")continue;
+     if(!ReferencesUs(verb))continue;
+     using(var k=user.OpenSubKey(Prefix+Key(verb),true)){
+      if(k==null||!Equal(k.GetValue("") as string,command))continue;
+      object handler=k.GetValue("DelegateExecute");
+      if(handler!=null&&!Equals(handler,""))continue;
       k.DeleteValue("DelegateExecute",false);
       k.DeleteValue("",false);removed=true;
      }
@@ -81,39 +89,42 @@ namespace Prism {
     // Delete only empty keys we created. Never execute backup contents.
     if(!removed||!File.Exists(backup))return;
     var rows=File.ReadAllLines(backup);
-    if(rows.Length!=paths.Length+2||!Equal(rows[0],Owner)||rows[1]!=description)return;
+    if(rows.Length!=paths.Length+2||!Equal(rows[0],owner)||rows[1]!=description)return;
     for(int i=paths.Length-1;i>=0;i--){
      if(rows[i+2]!="0")continue;
-     using(var k=Registry.CurrentUser.OpenSubKey(paths[i])){
+     using(var k=user.OpenSubKey(paths[i])){
       if(k==null||k.SubKeyCount!=0||k.ValueCount!=0)continue;
      }
-     Registry.CurrentUser.DeleteSubKey(paths[i],false);
+     user.DeleteSubKey(paths[i],false);
     }
    }
-  }
-  static readonly Binding folders=new Binding();
-  public static bool Active {get{try{return folders.Active;}catch{return false;}}}
-  public static bool Any {get{try{return folders.Owned;}catch{return false;}}}
-  public static string Change(bool enable){
-   try{
-    if(enable){
-     if(Active)return null;
-     if(!File.Exists(Owner)||!Equal(Path.GetFileName(Owner),"Prism.exe")||Owner.StartsWith(@"\\")||Owner.Contains("%"))
-       return "请在本机固定目录中运行 Prism.exe。";
-     folders.Prepare();
-     try{
-      folders.Set();
-      if(!Active)throw new IOException("Windows 未采用新入口。");
-     }catch{
-      folders.Restore();
-      throw;
+   internal string Change(bool enable){
+    try{
+     if(enable){
+      if(Active)return null;
+      if(!File.Exists(owner)||!Equal(Path.GetFileName(owner),"Prism.exe")||owner.StartsWith(@"\\")||owner.Contains("%"))
+        return "请在本机固定目录中运行 Prism.exe。";
+      Prepare();
+      try{
+       Set();
+       if(!Active)throw new IOException("Windows 未采用新入口。");
+      }catch{
+       Restore();
+       throw;
+      }
+     }else{
+      Restore();
+      if(Owned)throw new IOException("请检查文件夹关联权限。");
      }
-    }else{
-     folders.Restore();
-     if(Any)throw new IOException("请检查文件夹关联权限。");
-    }
-    return null;
-   }catch(Exception e){return "无法更改默认文件管理器。"+e.Message;}
+     return null;
+    }catch(Exception e){return "无法更改默认文件管理器。"+e.Message;}
+   }
+  }
+  internal static readonly Binding Current=new Binding(Registry.CurrentUser,Registry.ClassesRoot,Owner);
+  public static bool Active {get{try{return Current.Active;}catch{return false;}}}
+  public static bool Any {get{try{return Current.Owned;}catch{return false;}}}
+  public static string Change(bool enable){
+   try{return Current.Change(enable);}
    finally{SHChangeNotify(0x08000000,0x2000,IntPtr.Zero,IntPtr.Zero);}
   }
  }

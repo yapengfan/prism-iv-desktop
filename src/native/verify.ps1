@@ -29,6 +29,7 @@ try{
     Invoke-PrismCheck StyleTest
     Invoke-PrismCheck ControlGlassTest
     Invoke-PrismCheck OpsTest ops
+    Invoke-PrismCheck DisplayFitTest
     Invoke-PrismCheck FlyoutTest
     Invoke-PrismCheck SyncTest
     Invoke-PrismCheck FileActionsTest
@@ -41,7 +42,7 @@ try{
     if($LASTEXITCODE){throw 'Mission preview retention failed'}
     & .\compile.ps1 -Icon prism.ico -Main Prism.InteractionTest -Out 'qa\InteractionTest.exe' -Files ($production+'qa\InteractionTest.cs')
     & .\compile.ps1 -Main Prism.LiveSmoke -Out 'qa\LiveSmoke.exe' -Files @('qa\LiveSmoke.cs') -Console
-    Invoke-PrismPrivate BetaSetupTest beta-setup
+    Invoke-PrismPrivate SetupTest setup
     Invoke-PrismPrivate LoginPanelTest login-panel
     Invoke-PrismPrivate IdlePollTest idle-poll
     Invoke-PrismPrivate BrowserPerfTest browser-perf
@@ -112,6 +113,9 @@ try{
     Get-Content -LiteralPath .\qa\edge-policy.log -Encoding utf8
     if($result){throw "Isolated window edge check failed with $result"}
     & .\compile.ps1 -Icon prism.ico
+    & .\compile.ps1 -Main Prism.LifecycleTest -Out 'qa\LifecycleTest.exe' -Files ($production+'qa\LifecycleTest.cs') -Console
+    & .\qa\LifecycleTest.exe .\bin\Prism.exe
+    if($LASTEXITCODE){throw 'Isolated portable lifecycle failed'}
     & .\compile.ps1 -Main Prism.PackageTest -Out 'qa\PackageTest.exe' -Console -Files @('qa\LiveSmoke.cs','qa\PackageTest.cs')
     & .\qa\PackageTest.exe .\bin\Prism.exe
     if($LASTEXITCODE){throw 'Packaged entry points failed'}

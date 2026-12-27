@@ -137,18 +137,16 @@ namespace Prism
             PrepareMaterial();
             ShowInTaskbar=true;
             ResizeMode=ResizeMode.CanResize;
-            WindowStartupLocation=WindowStartupLocation.CenterScreen;
             UseLayoutRounding=true;
             SnapsToDevicePixels=true;
             TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
             FontFamily = UI.Font;
             System.Windows.Documents.Typography.SetNumeralAlignment(this,FontNumeralAlignment.Tabular);
             FontSize = 15;
-            Rect wa=Platform.Area;
+            Rect wa=DisplayFit.Work(this);
             MinWidth=Math.Min(496,wa.Width);
             MinHeight=Math.Min(424,wa.Height);
-            Width=Math.Min(1120,wa.Width-24);
-            Height=Math.Min(708,Math.Max(424,wa.Height-136));
+            DisplayFit.Position(this,DisplayFit.Files(wa));
             PreviewKeyDown+=KeyPressed;
             BindSignals();WireFolderHold();
             PreviewMouseWheel+=(s,e)=>{

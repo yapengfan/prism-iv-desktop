@@ -16,7 +16,7 @@
 需要完整的 Windows 桌面环境。本项目使用 Windows 的 .NET Framework 运行时引用、WPF、Windows Runtime 和系统 SDK。编译脚本从标准安装目录中选择最高版本的 x64 SDK。建议在本地可写的短路径中解压或检出标签。
 
 ```powershell
-git clone --branch v2.3.0-beta.2 --depth 1 https://github.com/yapengfan/prism-iv-desktop.git
+git clone --branch v2.3.0 --depth 1 https://github.com/yapengfan/prism-iv-desktop.git
 Set-Location .\prism-iv-desktop
 .\build.ps1
 .\src\native\bin\Prism.exe --preview
@@ -37,10 +37,41 @@ Set-Location .\prism-iv-desktop
 
 - `src/native/verify.ps1` 编译测试程序。需要真实窗口的检查通过 `qa/LiveSmoke.cs` 在临时 Windows 桌面上运行。测试不会主动切换到该桌面。此处的临时桌面和虚拟机的隔离能力不同，仍使用当前账户的文件权限。
 - `qa/SyncTest.cs` 使用模拟 Windhawk 接口和临时快照测试 30 × 6 个配置、版本拒绝、回读、失败回退与外部修改冲突。无需在开发机安装或启动 Windhawk。
-- `qa/BetaSetupTest.cs` 覆盖三种预设和 30 种深浅配色组合，检查默认参数、100% 至 200% 渲染、窄窗口、同目录保护、键盘可达性、取消与保存失败回退。`qa/PackageTest.cs` 在临时中文路径测试最终程序。`qa/LiveSmoke.cs` 轮询测试窗口，检查重复 Dock、旧顶栏和正常退出。
+- `qa/SetupTest.cs` 覆盖三种预设和 30 种深浅配色组合，检查默认参数、100% 至 200% 渲染、窄窗口、同目录保护、键盘可达性、取消与保存失败回退。`qa/PackageTest.cs` 还会从发布 ZIP 的副本测试预览、取消恢复和单 Dock 启动。`qa/LiveSmoke.cs` 轮询测试窗口，检查重复 Dock、旧顶栏和正常退出。
 - `qa/LoginPanelTest.cs` 使用临时目录验证引导页和系统入口的登录设置互通。`qa/ShowcaseTest.cs` 用程序的真实组件和示例数据生成封面与配色对照，过程不截取桌面。
 - 测试生成的程序、PNG、临时目录和日志位于 `src/native/qa` 或临时目录。不要提交它们。产品图标由 `qa/ProductTest.cs` 从棱镜路径绘制，测试副本位于 `qa/prism-rendered.ico`。编译用图标为已经检入的 `src/native/prism.ico`。
-- 便携版只使用 `scripts/package.ps1` 列出的六个文件。归档后读回每项并核对散列。脚本不签名、不上传，也不修改启动项和系统主题。
+- 便携版只使用 `scripts/package.ps1` 列出的六个文件。归档后读回每项并核对散列。默认构建不签名、不上传，也不修改启动项和系统主题。
+- `qa/LifecycleTest.cs` 在临时目录创建 Windows 注册表文件，用进程私有的句柄测试文件夹打开和浏览，使用临时快捷方式测试登录项。数据仅在临时文件中，不会修改实际文件夹关联或登录项。需要 Windows 的 `offreg.dll`。对应接口见微软的 [ORCreateHive](https://learn.microsoft.com/en-us/windows/win32/devnotes/orcreatehive) 和 [RegLoadAppKey](https://learn.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-regloadappkeyw)。
+- `qa/DisplayFitTest.cs` 检查当前屏幕工作区，并在 196 组模拟坐标中检查窗口、分屏与托盘位置。覆盖范围见[兼容性记录](COMPATIBILITY.md)。
+
+## 可选的 Windhawk 命令行测试
+
+仅在本地已有可信的 Windhawk 2.0 Beta 1 便携版、[指定的六份模组源码](../THIRD_PARTY_NOTICES.md)与默认便携目录结构时使用。将下方的示例路径替换为该便携版目录。无需下载或启动第二套 Windhawk。
+
+```powershell
+$portable = 'C:\Tools\Windhawk'
+Push-Location .\src\native
+try {
+    $sources = @((Get-ChildItem -File -Filter '*.cs').Name)
+    .\compile.ps1 -Main Prism.PortableSyncTest -Out qa\PortableSyncTest.exe -Console -Files ($sources + 'qa\PortableSyncTest.cs')
+    .\qa\PortableSyncTest.exe $portable
+    if ($LASTEXITCODE) { throw 'Portable CLI test failed' }
+} finally {
+    Pop-Location
+}
+```
+
+程序只从指定目录读取输入。先核对两个程序、核心库和模组源码，再向全新的临时目录复制必要文件并生成六个关闭的测试配置。真实 CLI 使用 `--app-root` 指向该临时目录，执行预检、写入、启用状态切换、回读和还原。测试不复制原配置或模组 DLL，不启动引擎，也不会连接当前桌面的外壳。按需单独运行，普通构建无需此软件。
+
+## 可选的发行签名
+
+**GitHub 上的 2.3.0 便携包未签名。** 默认构建不接触证书。发行维护者如已有当前用户证书库中的可信代码签名证书，可用下面的命令构建另行签名的副本。两个变量分别代表证书指纹和维护者信任的 HTTPS 时间戳服务。签名会向该服务申请时间戳。
+
+```powershell
+.\build.ps1 -Test -Package -SigningThumbprint $thumbprint -TimestampServer $timestampServer
+```
+
+脚本只使用指定证书，不接收私钥或密码。通过 [Windows SDK SignTool](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool) 请求 SHA-256 文件签名和 RFC 3161 时间戳，再验证签名、证书指纹与时间戳。请求签名失败会终止打包，旧的归档可能仍在 `artifacts`。签名后的文件与未签名构建具有不同的散列。
 
 ## 从主题源文件重建
 

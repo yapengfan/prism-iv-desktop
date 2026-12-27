@@ -25,9 +25,7 @@ namespace Prism {
    Activated+=(o,e)=>login?.Reload();
    host=app;WindowStyle=WindowStyle.None;AllowsTransparency=true;Background=Brushes.Transparent;
    Title="Prism · 控制中心";ResizeMode=ResizeMode.NoResize;
-   WindowStartupLocation=WindowStartupLocation.CenterScreen;
-   double s=Math.Min(1,Math.Min((Platform.Area.Width-38)/846,(Platform.Area.Height-42)/548));
-   Width=Math.Round(846*s);Height=Math.Round(548*s);
+   DisplayFit.Position(this,DisplayFit.Sheet(DisplayFit.Work(this),846,548,38,42));
    host.Link.Changed+=LinkChanged;
    Closed+=(o,e)=>{host.Link.Changed-=LinkChanged;links=null;login=null;};
    PreviewKeyDown+=(o,e)=>{

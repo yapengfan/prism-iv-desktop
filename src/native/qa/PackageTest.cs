@@ -4,6 +4,8 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.IO.Compression;
+using System.Linq;
 using System.Text;
 
 namespace Prism {
@@ -53,7 +55,41 @@ namespace Prism {
   }
  }
  internal static class PackageTest {
+  // The packager has already compared every entry with its local build
+  // input. Still enforce the exact file list before opening anything.
+  static int Archive(string file){
+   const string root="Prism-IV-Desktop-v2.3.0";
+   string[] names={"Prism.exe","使用说明.txt","RECOVERY.md","PRIVACY.md","THIRD_PARTY_NOTICES.md","LICENSE"};
+   string stage=Path.Combine(Path.GetTempPath(),"Prism 解压 (x64) "+Guid.NewGuid().ToString("N"));
+   if(Directory.Exists(stage)||File.Exists(stage))return 2;
+   string folder=Path.Combine(stage,root);
+   Directory.CreateDirectory(folder);
+   try{
+    using(var input=File.OpenRead(file))
+    using(var zip=new ZipArchive(input,ZipArchiveMode.Read)){
+     if(zip.Entries.Count!=names.Length)throw new InvalidDataException("release file count");
+     foreach(string name in names){
+      var entry=zip.Entries.Single(e=>e.FullName==root+"/"+name);
+      using(var read=entry.Open())
+      using(var write=File.Open(Path.Combine(folder,name),FileMode.CreateNew,FileAccess.Write))read.CopyTo(write);
+     }
+    }
+    var exe=Path.Combine(folder,names[0]);
+    LiveSmoke.InspectSheet(exe,"--preview","Prism IV Desktop · 预览",0);
+    LiveSmoke.InspectSheet(exe,"--restore","Prism IV Desktop · 恢复 Windows",3);
+    if(LiveSmoke.Main(new[]{exe,"--smoke"})!=0)throw new Exception("Dock from archive");
+    if(Directory.GetFileSystemEntries(folder).Length!=names.Length||
+       names.Any(n=>!File.Exists(Path.Combine(folder,n))))throw new Exception("startup changed portable directory");
+    Console.WriteLine("PASS extracted ZIP, preview, cancelled recovery and single Dock");
+    return 0;
+   }catch(Exception e){Console.Error.WriteLine(e);return 1;}
+   finally{
+    foreach(var name in names)File.Delete(Path.Combine(folder,name));
+    Directory.Delete(folder,false);Directory.Delete(stage,false);
+   }
+  }
   public static int Main(string[] args){
+   if(args.Length==2&&args[0]=="--archive")return Archive(args[1]);
    if(args.Length!=1||Path.GetFileName(args[0])!="Prism.exe"||!File.Exists(args[0]))return 2;
    var dir=Path.Combine(Path.GetTempPath(),"Prism 测试 "+Guid.NewGuid().ToString("N"));
    var exe=Path.Combine(dir,"Prism.exe");
@@ -73,6 +109,17 @@ namespace Prism {
     LiveSmoke.InspectSheet(exe,"",title,0);
     if(Directory.GetFileSystemEntries(dir).Length!=2||File.ReadAllText(ini)!=original)
       throw new Exception("Legacy data changed");
+    foreach(string previous in new[]{"publicsetup=230\r\npalette=6\r\nradius=32\r\ndockmode=0",
+     "publicsetup=230\r\npalette=2\r\ndockmode=1\r\navoid=3\r\nwine=1\r\nlogindelay=10",
+     "publicsetup=0\r\npalette=8\r\ndockmode=0"}){
+     File.WriteAllText(ini,previous);
+     LiveSmoke.InspectSheet(exe,"--preview",title,0);
+     LiveSmoke.InspectSheet(exe,"--restore","Prism IV Desktop · 恢复 Windows",3);
+     if(previous.StartsWith("publicsetup=0"))LiveSmoke.InspectSheet(exe,"--login --delay=0 --silent",null,0);
+     if(File.ReadAllText(ini)!=previous||Directory.GetFileSystemEntries(dir).Length!=2)throw new Exception("upgrade mutated settings");
+    }
+    File.Delete(ini);
+    Console.WriteLine("PASS previous public and recovered preferences unchanged during preview and cancellation");
     Console.WriteLine("PASS isolated Unicode path, no writes on preview, cancel, unconfigured login or legacy launch");
     return 0;
    }catch(Exception e){Console.Error.WriteLine(e);return 1;}

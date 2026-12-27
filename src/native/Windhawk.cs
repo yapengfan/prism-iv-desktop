@@ -83,15 +83,43 @@ namespace Prism {
       using(var f=File.OpenRead(file))using(var h=SHA256.Create())
         return BitConverter.ToString(h.ComputeHash(f)).Replace("-","")==expected;
    }
+   // A portable flag in another section (or a later override) must not
+   // authorize changes to a different storage location.
+   internal static bool PortableStorage(IEnumerable<string> lines){
+      bool storage=false,seen=false,portable=false,local=false;
+      foreach(var raw in lines){
+        var line=raw.Trim();
+        if(line.Length==0||line.StartsWith(";")||line.StartsWith("#"))continue;
+        if(line.StartsWith("[")){
+          storage=string.Equals(line,"[Storage]",StringComparison.OrdinalIgnoreCase);
+          if(storage&&seen)return false;
+          seen|=storage;continue;
+        }
+        if(!storage)continue;
+        int n=line.IndexOf('=');
+        if(n<1)return false;
+        string key=line.Substring(0,n).Trim(),value=line.Substring(n+1).Trim();
+        if(string.Equals(key,"Portable",StringComparison.OrdinalIgnoreCase)){
+          if(portable||value!="1")return false;
+          portable=true;
+        }else if(string.Equals(key,"AppDataPath",StringComparison.OrdinalIgnoreCase)){
+          if(local||!string.Equals(value,"AppData",StringComparison.OrdinalIgnoreCase))return false;
+          local=true;
+        }
+      }
+      return portable&&local;
+   }
    // Restrict unattended launches to the exact portable binaries verified for this build.
    internal virtual void Check(){
       if(string.IsNullOrEmpty(Root))throw new FileNotFoundException("请先选择 Windhawk 便携版目录。");
       string ini=Path.Combine(Root,"windhawk.ini");
-      if(!File.Exists(cli)||!File.Exists(app)||!File.Exists(ini))
-        throw new FileNotFoundException("请选择同时含 windhawk-cli.exe 和 windhawk.ini 的 Windhawk 2.0 便携版目录。");
-      if(!File.ReadAllLines(ini).Any(l=>l.Trim()=="Portable=1"))
-        throw new InvalidOperationException("此版本仅支持 Windhawk 便携模式，不会修改系统级服务。");
-      if(!Match(cli,"A9B2450F77D1A26C7583893D17BBAB5DA30BFF8F02E8C9C4825911816A19B7F5")||
+      string core=Path.Combine(Root,"windhawk-core.dll");
+      if(!File.Exists(cli)||!File.Exists(app)||!File.Exists(ini)||!File.Exists(core))
+        throw new FileNotFoundException("请检查 Windhawk 2.0 便携目录中的程序、命令行、核心库和配置文件。");
+      if(!PortableStorage(File.ReadAllLines(ini)))
+        throw new InvalidOperationException("请使用默认的 Windhawk 便携存储方式（Portable=1，AppDataPath=AppData）。");
+      if(!Match(core,"5CD19C4BA1C91FB0D566FD27E600B2A2857926637ED00594AA6EB543F0141C63")||
+         !Match(cli,"A9B2450F77D1A26C7583893D17BBAB5DA30BFF8F02E8C9C4825911816A19B7F5")||
          !Match(app,"18CB23551ED9960E2C948EAFCD28F336BBA2F788736C8B9C8A40C785A44FEC7B"))
         throw new InvalidOperationException("安装版本与已验证的 Windhawk 2.0 Beta 1 不符，已停止写入。");
    }
@@ -194,7 +222,8 @@ namespace Prism {
    ShellSnapshot ReadBackup(string filename){
      var value=JsonDisk.Read<ShellSnapshot>(filename);
      if(value==null||!string.Equals(value.DirectoryPath,Root,StringComparison.OrdinalIgnoreCase)||value.Modules==null||
-       Ids.Any(id=>!value.Modules.ContainsKey(id)||value.Modules[id]?.Settings==null))
+       Ids.Any(id=>!value.Modules.ContainsKey(id)||value.Modules[id]?.Settings==null||
+          value.Modules[id].Version!=Supported[Array.IndexOf(Ids,id)]))
        throw new InvalidOperationException("备份与此 Windhawk 目录不匹配，未继续操作。");
      return value;
    }

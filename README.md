@@ -1,10 +1,10 @@
 <picture>
   <source media="(max-width: 640px)" srcset="docs/media/cover-compact.png">
-  <img src="docs/media/cover.png" width="100%" alt="Prism IV Desktop 2.3.0 Beta 2。黑曜缎面深色的控制中心和玻璃 Dock。">
+  <img src="docs/media/cover.png" width="100%" alt="Prism IV Desktop 2.3.0。黑曜缎面深色的控制中心和玻璃 Dock。">
 </picture>
 
 <p align="center">
-  <strong><a href="https://github.com/yapengfan/prism-iv-desktop/releases/download/v2.3.0-beta.2/Prism-IV-Desktop-v2.3.0-beta.2-win-x64.zip">下载便携版</a></strong>&nbsp; · &nbsp;<a href="https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.0-beta.2">发布说明</a>&nbsp; · &nbsp;<a href="docs/GALLERY.md">预览</a>&nbsp; · &nbsp;<a href="docs/RECOVERY.md">恢复</a>
+  <strong><a href="https://github.com/yapengfan/prism-iv-desktop/releases/download/v2.3.0/Prism-IV-Desktop-v2.3.0-win-x64.zip">下载便携版</a></strong>&nbsp; · &nbsp;<a href="https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.0">发布说明</a>&nbsp; · &nbsp;<a href="docs/GALLERY.md">预览</a>&nbsp; · &nbsp;<a href="docs/RECOVERY.md">恢复</a>
 </p>
 
 **Prism IV Desktop** 为 Windows 11 x64 提供玻璃 Dock、窗口总览和文件管理器。回到桌面时 Dock 常显，窗口最大化时自动收起，鼠标靠近底边即可唤出。
@@ -27,17 +27,17 @@
 
 ## 开始使用
 
-1. 下载 `win-x64.zip`，核对 [SHA-256](https://github.com/yapengfan/prism-iv-desktop/releases/download/v2.3.0-beta.2/SHA256SUMS.txt)。这是中文界面的预发布版本，**程序未签名**。将压缩包完整解压到当前账户可写的本地空目录。
+1. 下载 `win-x64.zip`，核对 [SHA-256](https://github.com/yapengfan/prism-iv-desktop/releases/download/v2.3.0/SHA256SUMS.txt)。2.3.0 正式版使用简体中文界面，**程序未签名**。将压缩包完整解压到当前账户可写的本地空目录。
 2. 双击 `Prism.exe`。用配色名称两侧的箭头浏览，日月按钮切换明暗。按 Esc 取消。已有另一份 Prism 在运行时，只能预览。你也可以主动运行 `.\Prism.exe --preview`。
 3. 选好预设后点击右下角按钮。推荐和完整桌面会启用兼容窗口圆角与桌面选中描边。Dock 暂时隐藏主屏任务栏，正常退出时恢复。单击托盘中的 Prism 图标或再次打开程序进入控制中心。
 
-初次设置时，**文件夹关联、Win+E、登录自启与 Windhawk 联动都需要单独开启**。从 Beta 1 升级请先阅读[升级说明](docs/RECOVERY.md)，保留原目录及备份。Beta 2 可读取原开源版偏好，不会自动套用推荐参数。
+初次设置时，**文件夹关联、Win+E、登录自启与 Windhawk 联动都需要单独开启**。从 Beta 1 或 Beta 2 升级请先阅读[升级说明](docs/RECOVERY.md)。原地更新会沿用偏好，不会自动套用推荐参数。
 
 <details>
 <summary>在 PowerShell 中核对下载包</summary>
 
 ```powershell
-Get-FileHash .\Prism-IV-Desktop-v2.3.0-beta.2-win-x64.zip -Algorithm SHA256
+Get-FileHash .\Prism-IV-Desktop-v2.3.0-win-x64.zip -Algorithm SHA256
 ```
 
 请将结果与校验文件中同名 ZIP 的一行比较。校验失败或来源不明时请勿运行。
@@ -62,7 +62,7 @@ Get-FileHash .\Prism-IV-Desktop-v2.3.0-beta.2-win-x64.zip -Algorithm SHA256
 
 基础功能可以独立使用。「系统联动」支持 **Windhawk 2.0 Beta 1 便携版**和[指定的六个模组版本](THIRD_PARTY_NOTICES.md)。需要自行准备并信任这些外部组件。选择目录后还要确认同步。首次写入前会备份，之后更改主题可自动更新支持的面板。遇到不兼容的版本或手动修改会停止自动覆盖。
 
-当前版本不更换 Windows 系统文件。原生面板样式的覆盖范围随 Windows 版本变化。部分传统控件、第三方自绘窗口、受保护窗口和多屏组合可能保留原有外观。Windows 更新后请先确认兼容性。
+[兼容性和测试记录](docs/COMPATIBILITY.md)列出了 Windows 11 25H2 单屏实测结果和多屏布局模拟范围。Dock 位于主屏。当前版本不更换 Windows 系统文件。原生面板样式的覆盖范围随 Windows 版本变化。部分传统控件、第三方自绘窗口、受保护窗口和多屏组合可能保留原有外观。Windows 更新后请先确认兼容性。
 
 **正常退出**会交还主屏任务栏。已有的登录项、文件夹关联和 Windhawk 设置会保留。**卸载前**请在原目录选择托盘菜单的「恢复 Windows…」，或运行 `.\Prism.exe --restore`，核对待处理项。完成前请勿移走程序或删除 `Backup`。
 
@@ -89,6 +89,6 @@ Copyright © 2026 yapengfan and Prism IV Desktop contributors · [GNU GPL v3.0 o
 
 ## English quick start
 
-Prism IV Desktop is a portable glass Dock, window overview and file manager for Windows 11 x64. The interface is in Simplified Chinese. Download the [unsigned beta](https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.0-beta.2), check the ZIP against `SHA256SUMS.txt`, then extract it to a writable folder. Run `Prism.exe --preview` to try all three presets and 15 palettes without applying changes.
+Prism IV Desktop is a portable glass Dock, window overview and file manager for Windows 11 x64. The interface is in Simplified Chinese. Download the [unsigned 2.3.0 release](https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.0), check the ZIP against `SHA256SUMS.txt`, then extract it to a writable folder. Run `Prism.exe --preview` to try all three presets and 15 palettes without applying changes.
 
 Light keeps the Windows taskbar. Recommended starts with Obsidian Satin and a 90% edge-hiding Dock. Complete adds an optional setup guide. File associations, Win+E, sign-in startup and Windhawk sync require separate opt-in. File operations affect real data. Use `Prism.exe --restore` from the same folder before removal, and keep backups until recovery succeeds.

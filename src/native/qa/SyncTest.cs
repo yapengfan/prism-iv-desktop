@@ -239,6 +239,20 @@ namespace Prism
             Directory.CreateDirectory(sandbox);
             try
             {
+                var storage=new[]{"[Storage]","Portable=1","AppDataPath=AppData"};
+                Assert(Windhawk.PortableStorage(storage),"known portable storage");
+                foreach(string invalid in new[]{"Portable=0","Portable=1","AppDataPath=Elsewhere","[Storage]"})
+                    Assert(!Windhawk.PortableStorage(storage.Concat(new[]{invalid})),"ambiguous storage");
+                Assert(!Windhawk.PortableStorage(storage.Skip(1))&&!Windhawk.PortableStorage(storage.Take(2)),
+                    "missing storage scope");
+                Scenario("foreign module version in recovery records",(f,s)=>{
+                    s.Modules[Ids[1]].Version="future";
+                    JsonDisk.Put(f.Backup,s);
+                    Reject(()=>f.Sync(null,true),"不匹配");
+                    JsonDisk.Put(f.Journal,s);
+                    Reject(()=>f.Sync("1D"),"不匹配");
+                    Assert(f.Changes==0&&File.Exists(f.Journal),"no writes on incompatible backup or journal");
+                });
                 Scenario("repeat sync cost and ownership",(f,s)=>{
                     f.Sync("2D/10/4");
                     f.AlreadyRunning=true;

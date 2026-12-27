@@ -20,20 +20,24 @@ namespace Prism {
       var handle=new WindowInteropHelper(this).Handle;
       var display=System.Windows.Forms.Screen.FromHandle(handle).Bounds;
       var scale=VisualTreeHelper.GetDpi(this);
+      var full=DisplayFit.Logical(display,scale.DpiScaleX,scale.DpiScaleY);
+      if(full.IsEmpty)return;
       previousState=WindowState;
       previousBounds=WindowState==WindowState.Normal?new Rect(Left,Top,ActualWidth,ActualHeight):RestoreBounds;
       Immersive=true;
       WindowState=WindowState.Normal;
       chrome.ResizeBorderThickness=new Thickness(0);
       ResizeMode=ResizeMode.NoResize;
-      Left=display.X/scale.DpiScaleX;Top=display.Y/scale.DpiScaleY;
-      Width=display.Width/scale.DpiScaleX;Height=display.Height/scale.DpiScaleY;
+      DisplayFit.Position(this,full);
     }else{
       Immersive=false;
       ResizeMode=ResizeMode.CanResize;
       chrome.ResizeBorderThickness=new Thickness(5);
       if(!previousBounds.IsEmpty){
-        Left=previousBounds.Left;Top=previousBounds.Top;Width=previousBounds.Width;Height=previousBounds.Height;
+        var dpi=VisualTreeHelper.GetDpi(this);
+        var areas=System.Array.ConvertAll(System.Windows.Forms.Screen.AllScreens,
+         s=>DisplayFit.Logical(LayoutSlot.Work(s),dpi.DpiScaleX,dpi.DpiScaleY));
+        DisplayFit.Position(this,DisplayFit.Reachable(previousBounds,areas,DisplayFit.Work(this)));
       }
       if(previousState==WindowState.Maximized)WindowState=WindowState.Maximized;
     }

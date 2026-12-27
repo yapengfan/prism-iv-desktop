@@ -1,9 +1,14 @@
-Prism IV Desktop  2.3.0 Beta 2
+Prism IV Desktop  2.3.0
 Windows 11 x64   ·   中文界面   ·   免安装
+
+使用前请留意
+本版针对 Windows 11 x64，已在 25H2 单屏环境测试。Dock 仅位于主屏。
+尚未在不同缩放比例的实体多屏和其他 Windows 版本上完成实机验收。
+先运行 .\Prism.exe --preview 即可只预览，不接管桌面。
 
 首次使用
 
-1. 请从 GitHub 的 v2.3.0-beta.2 发布页获取便携版。此版本未做 Authenticode 签名。
+1. 请从 GitHub 的 v2.3.0 发布页获取便携版。此版本未做 Authenticode 签名。
    用 PowerShell 的 Get-FileHash 命令核对 ZIP 的 SHA-256 与发布页一致。
    如果来源不明、校验失败或你不信任发布者，请勿运行。
 2. 将整个文件夹解压到自己账户下可写的本地固定磁盘目录。
@@ -48,8 +53,9 @@ Windows 11 x64   ·   中文界面   ·   免安装
 设置、应用位置和恢复数据保存在程序目录。不要公开分享这个目录或备份。
 已知边界、构建方式、问题反馈和对应源码见下方链接。
 
-https://github.com/yapengfan/prism-iv-desktop/tree/v2.3.0-beta.2
-https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.0-beta.2
+https://github.com/yapengfan/prism-iv-desktop/tree/v2.3.0
+https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.0
+https://github.com/yapengfan/prism-iv-desktop/blob/v2.3.0/docs/COMPATIBILITY.md
 https://github.com/yapengfan/prism-iv-desktop/issues
 
 Copyright (c) 2026 yapengfan and Prism IV Desktop contributors

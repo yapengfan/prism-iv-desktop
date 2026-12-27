@@ -25,10 +25,14 @@ namespace Prism {
   readonly HashSet<int> done=new HashSet<int>();
   internal RecoveryPlan(Action before,params Step[] steps){Before=before;Steps=steps;}
   internal static RecoveryPlan ForUser(ShellLink link,Action pause){
-   var startup=LoginShortcut.Current();
+   return Create(link,pause,LoginShortcut.Current(),()=>FolderDefault.Current.Owned,()=>FolderDefault.Change(false));
+  }
+  internal static RecoveryPlan Create(ShellLink link,Action pause,LoginShortcut startup,
+      Func<bool> ownsFolders,Func<string> restoreFolders){
    var old=startup.Read();
    bool login=old.Plan!=null;
-   bool folders=FolderDefault.Any;
+   bool? folders;
+   try{folders=ownsFolders();}catch{folders=null;}
    bool external=link.NeedsRecovery;
    var result=new RecoveryPlan(pause,
      new Step("desktop","任务栏与窗口","交还任务栏和窗口边缘，停用 Win+E",()=>{
@@ -45,12 +49,12 @@ namespace Prism {
        old.Mode==LoginShortcut.State.Unavailable?"启动目录不可用，将再次检查":"此版本未设置登录启动",()=>{
       startup.RemoveOwned(old);return Task.CompletedTask;
      }),
-     new Step("files","文件夹入口",folders?"还原此副本接管的打开和浏览操作":"此副本未接管文件夹",()=>{
-      if(folders){
-       var message=FolderDefault.Change(false);
+     new Step("files","文件夹入口",folders==null?"无法读取文件夹入口，将再次检查":folders.Value?"还原此副本接管的打开和浏览操作":"此副本未接管文件夹",()=>{
+      if(folders==true){
+       var message=restoreFolders();
        if(message!=null)throw new IOException(message);
       }
-      if(FolderDefault.Any)throw new IOException("文件夹入口已发生变化，请重新检查。");
+      if(ownsFolders())throw new IOException("文件夹入口已发生变化，请重新检查。");
       return Task.CompletedTask;
      }),
      new Step("layers","Windhawk",link.RecoveryNote,async ()=>{

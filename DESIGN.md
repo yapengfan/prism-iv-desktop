@@ -28,12 +28,12 @@ Prism 以办公桌面为主。运行软件、找文件、切换窗口的路径�
 
 | 示例 | 对应测试 | 数据 |
 | --- | --- | --- |
-| `start-dark.png` 和 `start-light.png` | `BetaSetupTest` 下的 `Welcome-02D/L` | 默认推荐预设 |
-| `light-mode.png`、`complete-mode.png` 和 `guide.png` | `BetaSetupTest` 下的 `Welcome-LightL`、`Welcome-CompleteD`、`Guide-dark` | 轻量、完整和设置引导 |
+| `start-dark.png` 和 `start-light.png` | `SetupTest` 下的 `Welcome-02D/L` | 默认推荐预设 |
+| `light-mode.png`、`complete-mode.png` 和 `guide.png` | `SetupTest` 下的 `Welcome-LightL`、`Welcome-CompleteD`、`Guide-dark` | 轻量、完整和设置引导 |
 | `cover.png` 和 `cover-compact.png` | `ShowcaseTest` 下的 `Showcase-night` 与 `Showcase-compact` | 黑曜缎面深色，演示任务和时间 |
 | `palettes.png` | `ShowcaseTest` 下的 `Showcase-palettes` | 15 组原生材质样例 |
 | `appearance.png` | `ShowcaseTest` 下的 `Showcase-day` | 黑曜缎面浅色，演示任务和时间 |
 | `files.png` | `FileTest` 下的 `FileCheck-*/home` | 示例目录、磁盘名与容量 |
-| `recovery.png` | `BetaSetupTest` 下的 `Restore-confirm` | 可重试的模拟恢复计划 |
+| `recovery.png` | `SetupTest` 下的 `Restore-confirm` | 可重试的模拟恢复计划 |
 
 不得将私人桌面截图、用户日志、工作用文件或可识别的应用内容加入展示图。

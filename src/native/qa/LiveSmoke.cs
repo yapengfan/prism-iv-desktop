@@ -104,7 +104,7 @@ namespace Prism
                 int samples=0,all=0,seen=0,overview=0;
                 bool interaction=Path.GetFileName(file)=="InteractionTest.exe"||Path.GetFileName(file)=="MissionLiveTest.exe";
                 string initial="",stable="";
-                while(wall.ElapsedMilliseconds<(Path.GetFileName(file)=="BetaSetupTest.exe"?35000:interaction||Path.GetFileName(file)=="DockMotionTest.exe"||Path.GetFileName(file)=="PressureTest.exe"||Path.GetFileName(file)=="AnimationBudgetTest.exe"||Path.GetFileName(file)=="SortGestureTest.exe"?20000:13500) && WaitForSingleObject(child.Process,90)==258)
+                while(wall.ElapsedMilliseconds<(Path.GetFileName(file)=="SetupTest.exe"?35000:interaction||Path.GetFileName(file)=="DockMotionTest.exe"||Path.GetFileName(file)=="PressureTest.exe"||Path.GetFileName(file)=="AnimationBudgetTest.exe"||Path.GetFileName(file)=="SortGestureTest.exe"?20000:13500) && WaitForSingleObject(child.Process,90)==258)
                 {
                     long elapsed=wall.ElapsedMilliseconds;
                     int bits=Inspect(desktop,child.Pid,out string info);
@@ -143,7 +143,7 @@ namespace Prism
                     }
                     if(!smoke && first>=0 && elapsed-first>4300)break;
                 }
-                bool rail=Path.GetFileName(file)=="BetaSetupTest.exe"||Path.GetFileName(file)=="QuickRailTest.exe"||Path.GetFileName(file)=="BrowserPerfTest.exe"||Path.GetFileName(file)=="WatchPerfTest.exe"||Path.GetFileName(file)=="SortGestureTest.exe";
+                bool rail=Path.GetFileName(file)=="SetupTest.exe"||Path.GetFileName(file)=="QuickRailTest.exe"||Path.GetFileName(file)=="BrowserPerfTest.exe"||Path.GetFileName(file)=="WatchPerfTest.exe"||Path.GetFileName(file)=="SortGestureTest.exe";
                 if(!rail)Console.WriteLine("Private desktop. first-ready={0}ms, single visible Dock={1}/{2} polls.",ready,all,samples);
                 Console.WriteLine((stable.Length==0?initial:stable).Trim());
                 if(last>first && lastCpu>=firstCpu && firstCpu>=0)
