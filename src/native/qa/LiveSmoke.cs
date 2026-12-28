@@ -104,7 +104,8 @@ namespace Prism
                 int samples=0,all=0,seen=0,overview=0;
                 bool interaction=Path.GetFileName(file)=="InteractionTest.exe"||Path.GetFileName(file)=="MissionLiveTest.exe";
                 string initial="",stable="";
-                while(wall.ElapsedMilliseconds<(Path.GetFileName(file)=="SetupTest.exe"?35000:interaction||Path.GetFileName(file)=="DockMotionTest.exe"||Path.GetFileName(file)=="PressureTest.exe"||Path.GetFileName(file)=="AnimationBudgetTest.exe"||Path.GetFileName(file)=="SortGestureTest.exe"?20000:13500) && WaitForSingleObject(child.Process,90)==258)
+                bool longBoard=Path.GetFileName(file)=="BoardSoakTest.exe"&&Environment.GetEnvironmentVariable("PRISM_QA_BOARD_LONG")=="1";
+                while(wall.ElapsedMilliseconds<(longBoard?75000:Path.GetFileName(file)=="SetupTest.exe"?35000:Path.GetFileName(file)=="MediaThumbnailTest.exe"?30000:Path.GetFileName(file)=="BoardSoakTest.exe"||Path.GetFileName(file)=="FilePeerTest.exe"||Path.GetFileName(file)=="DragDesktopTest.exe"?20000:interaction||Path.GetFileName(file)=="DockMotionTest.exe"||Path.GetFileName(file)=="PressureTest.exe"||Path.GetFileName(file)=="AnimationBudgetTest.exe"||Path.GetFileName(file)=="SortGestureTest.exe"?20000:13500) && WaitForSingleObject(child.Process,90)==258)
                 {
                     long elapsed=wall.ElapsedMilliseconds;
                     int bits=Inspect(desktop,child.Pid,out string info);
@@ -181,6 +182,67 @@ namespace Prism
                         }
                     }
                     CloseHandle(child.Thread);CloseHandle(child.Process);
+                }
+                CloseDesktop(desktop);
+            }
+        }
+        [DllImport("user32.dll")]static extern bool PostMessageW(IntPtr h,int msg,IntPtr w,IntPtr l);
+        // Test the unpacked executable, including its real entry point, with no
+        // running shell or live associations. Only this desktop's test children
+        // can be closed. The folder and selected item belong to this package.
+        internal static int TestFiles(string file)
+        {
+            string name="PrismQA"+Guid.NewGuid().ToString("N");
+            string dir=Path.GetDirectoryName(file);
+            string note=Path.Combine(dir,"使用说明.txt");
+            if(Path.GetFileName(file)!="Prism.exe"||!File.Exists(note))return 1;
+            IntPtr desktop=CreateDesktopW(name,null,IntPtr.Zero,0,0xC7,IntPtr.Zero);
+            if(desktop==IntPtr.Zero)return 2;
+            var children=new List<Child>();
+            Child Start(string args){
+                var si=new Startup{Size=Marshal.SizeOf(typeof(Startup)),Desktop=name};
+                if(!CreateProcessW(file,new StringBuilder("\""+file+"\" "+args),IntPtr.Zero,IntPtr.Zero,false,0x08000000,
+                    IntPtr.Zero,dir,ref si,out var c))throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+                children.Add(c);return c;
+            }
+            IntPtr Find(Child c,string title){
+                var time=Stopwatch.StartNew();
+                while(time.ElapsedMilliseconds<5400&&WaitForSingleObject(c.Process,65)==258){
+                    IntPtr found=IntPtr.Zero;int count=0;bool dock=false;
+                    EnumDesktopWindows(desktop,(h,unused)=>{
+                        if(!IsWindowVisible(h))return true;
+                        var t=new StringBuilder(512);GetWindowTextW(h,t,t.Capacity);
+                        if(t.ToString()=="Prism Dock")dock=true;
+                        if(t.ToString().EndsWith(" · Prism",StringComparison.Ordinal))count++;
+                        if(GetWindowThreadProcessId(h,out var pid)!=0&&pid==c.Pid&&t.ToString()==title+" · Prism")found=h;
+                        return true;
+                    },IntPtr.Zero);
+                    if(dock||count>1)throw new InvalidOperationException("Duplicate surface in file-only launch");
+                    if(found!=IntPtr.Zero)return found;
+                }
+                throw new TimeoutException("Missing Prism file window: "+title);
+            }
+            bool Done(Child c)=>WaitForSingleObject(c.Process,4900)==0&&GetExitCodeProcess(c.Process,out var code)&&code==0;
+            try{
+                var main=Start("--folder ThisPC");
+                var window=Find(main,"此电脑");
+                Thread.Sleep(800);
+                string folder=Path.GetFileName(dir);
+                foreach(string command in new[]{"--folder \""+dir+"\"","--files-show","--select \""+note+"\""}){
+                    if(!Done(Start(command))||Find(main,folder)!=window)return 3;
+                }
+                if(!Done(Start("--folder ThisPC"))||Find(main,"此电脑")!=window)return 4;
+                Thread.Sleep(700);
+                if(!PostMessageW(window,0x10,IntPtr.Zero,IntPtr.Zero)||!Done(main))return 5;
+                Console.WriteLine("PASS packaged cold This PC, folder, show, select, return and close. Same PID and HWND. No Dock.");
+                return 0;
+            }finally{
+                foreach(var c in children){
+                    if(WaitForSingleObject(c.Process,0)==258){
+                        PostThreadMessageW(c.Tid,0x12,IntPtr.Zero,IntPtr.Zero);
+                        if(WaitForSingleObject(c.Process,2700)==258){TerminateProcess(c.Process,88);WaitForSingleObject(c.Process,1200);}
+                    }
+                    CloseHandle(c.Thread);CloseHandle(c.Process);
                 }
                 CloseDesktop(desktop);
             }

@@ -106,7 +106,7 @@ namespace Prism {
    int wanted=Theme.Radius<=0?1:Theme.Radius<=6?3:2;
    void Visit(TaskItem t){
     var h=t.Handle;
-    if(seen.Contains(h)||t.Pid==Platform.Self||!Floating(t))return;
+    if(seen.Contains(h)||t.Pid==Platform.Self||t.Key=="@files"||!Floating(t))return;
     if(!Read(h,Corner,out int cur)||cur<0||cur>3)return;
     seen.Add(h);
     if(!frames.TryGetValue(h,out Record r)||r.Owner.Pid!=t.Pid||r.Owner.AppPid!=t.AppPid||

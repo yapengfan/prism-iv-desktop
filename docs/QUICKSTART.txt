@@ -1,16 +1,17 @@
-Prism IV Desktop  2.3.2
+Prism IV Desktop  2.3.3
 Windows 11 x64   ·   中文界面   ·   免安装
 
-2.3.2 在文件窗口用本地图标替换程序和快捷方式等通用占位图。Dock 收起时会合并窗口变化。图形资源持续紧张时会暂停 Dock 并交还 Windows 任务栏，保留文件窗口。资源回落后单击 Prism 托盘图标恢复。升级前请等待文件操作完成，并从控制中心正常退出旧版。
+2.3.3 的文件窗口独立运行。列表和网格直接显示 Windows 提供的本地图片与视频缩略图。
+升级前请等待文件操作完成，关闭文件窗口，再从托盘退出旧版。
 
 使用前请留意
-本版针对 Windows 11 x64，已在 25H2 单屏环境测试。Dock 仅位于主屏。
+本版针对 Windows 11 x64，以 25H2 单屏环境为主。Dock 仅位于主屏。
 尚未在不同缩放比例的实体多屏和其他 Windows 版本上完成实机验收。
 先运行 .\Prism.exe --preview 即可只预览，不接管桌面。
 
 首次使用
 
-1. 请从 GitHub 的 v2.3.2 发布页获取便携版。此版本未做 Authenticode 签名。
+1. 请从 GitHub 的 v2.3.3 发布页获取便携版。此版本未做 Authenticode 签名。
    用 PowerShell 的 Get-FileHash 命令核对 ZIP 的 SHA-256 与发布页一致。
    如果来源不明、校验失败或你不信任发布者，请勿运行。
 2. 将整个文件夹解压到自己账户下可写的本地固定磁盘目录。
@@ -33,6 +34,9 @@ Windows 11 x64   ·   中文界面   ·   免安装
   保留文件关联、登录项和已配置的联动。已开启的主题同步继续生效。
 • 在「任务栏模式」切换 Dock / 原生任务栏。Dock 的上箭头打开原生托盘。
 • 在「材质与外观」调整主题、玻璃、图标、窗口外沿和贴边隐藏。
+• 无法获取缩略图时，文件窗口尝试显示系统关联图标。缩略图不套用主题效果。
+• 资源保护暂停 Dock 时，Windows 任务栏会恢复。等待至少 6 秒，资源占用
+  回落后单击托盘中的 Prism 图标尝试恢复 Dock。
 • 在「系统入口」可选登录时自动启动。首次打开该功能默认静默、延迟 5 秒。
   也可选择立即、10 秒或 30 秒。关闭开关可移除此目录的启动项。
 • 设为默认文件管理器和启用 Win+E 是两个选项。试用无需修改默认关联。
@@ -44,6 +48,7 @@ Windows 11 x64   ·   中文界面   ·   免安装
 退出与卸载
 
 • 右键托盘图标，选「退出 Prism」。登录项、文件夹关联和模组配置会保留。
+  已打开的文件窗口仍可使用。要完全退出，请等文件操作完成再关闭文件窗口。
 • 如要卸载，先使用「恢复 Windows…」或在原目录运行 .\Prism.exe --restore
   核对计划后选「恢复并退出」。已联动时可保留当前效果，或覆盖之后的改动并
   还原首次备份。恢复没有完成时，请保留原目录与 Backup，阅读 RECOVERY.md。
@@ -55,9 +60,9 @@ Windows 11 x64   ·   中文界面   ·   免安装
 设置、应用位置和恢复数据保存在程序目录。不要公开分享这个目录或备份。
 已知边界、构建方式、问题反馈和对应源码见下方链接。
 
-https://github.com/yapengfan/prism-iv-desktop/tree/v2.3.2
-https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.2
-https://github.com/yapengfan/prism-iv-desktop/blob/v2.3.2/docs/COMPATIBILITY.md
+https://github.com/yapengfan/prism-iv-desktop/tree/v2.3.3
+https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.3
+https://github.com/yapengfan/prism-iv-desktop/blob/v2.3.3/docs/COMPATIBILITY.md
 https://github.com/yapengfan/prism-iv-desktop/issues
 
 Copyright (c) 2026 yapengfan and Prism IV Desktop contributors

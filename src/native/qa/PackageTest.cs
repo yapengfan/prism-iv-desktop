@@ -58,7 +58,7 @@ namespace Prism {
   // The packager has already compared every entry with its local build
   // input. Still enforce the exact file list before opening anything.
   static int Archive(string file){
-   const string root="Prism-IV-Desktop-v2.3.2";
+   const string root="Prism-IV-Desktop-v2.3.3";
    string[] names={"Prism.exe","使用说明.txt","RECOVERY.md","PRIVACY.md","THIRD_PARTY_NOTICES.md","LICENSE"};
    string stage=Path.Combine(Path.GetTempPath(),"Prism 解压 (x64) "+Guid.NewGuid().ToString("N"));
    if(Directory.Exists(stage)||File.Exists(stage))return 2;
@@ -78,6 +78,7 @@ namespace Prism {
     LiveSmoke.InspectSheet(exe,"--preview","Prism IV Desktop · 预览",0);
     LiveSmoke.InspectSheet(exe,"--restore","Prism IV Desktop · 恢复 Windows",3);
     if(LiveSmoke.Main(new[]{exe,"--smoke"})!=0)throw new Exception("Dock from archive");
+    if(LiveSmoke.TestFiles(exe)!=0)throw new Exception("File manager from archive");
     if(Directory.GetFileSystemEntries(folder).Length!=names.Length||
        names.Any(n=>!File.Exists(Path.Combine(folder,n))))throw new Exception("startup changed portable directory");
     Console.WriteLine("PASS extracted ZIP, preview, cancelled recovery and single Dock");

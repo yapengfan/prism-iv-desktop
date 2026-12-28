@@ -203,10 +203,10 @@ namespace Prism
             try{
                 dragSelection=tab.Chosen.ToArray();
                 var data=new DataObject(DataFormats.FileDrop,dragSelection);
-                justOpened=null;dragOrigin=current;internalDrag=true;
+                justOpened=null;dragOrigin=current;internalDrag=true;FilePeer.Publish(this);
                 DragDrop.DoDragDrop(scroller,data,DragDropEffects.Copy|DragDropEffects.Move);
             }catch(Exception){status.Text="无法拖动这些项目";}
-            finally{internalDrag=false;dragOrigin=null;dragSelection=null;justOpened=null;StopHold();}
+            finally{internalDrag=false;FilePeer.Publish(this);dragOrigin=null;dragSelection=null;justOpened=null;StopHold();}
         }
     }
 }

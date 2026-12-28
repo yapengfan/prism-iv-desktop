@@ -16,7 +16,8 @@ namespace Prism {
   public readonly Shelf Dock;
   TaskbarSession session;
   public bool Replaced=>session?.Active==true;
-  internal bool DraggingFiles=>browser?.DraggingFiles==true;
+  internal bool SeparateFiles;
+  internal bool DraggingFiles=>SeparateFiles?FilePeer.Dragging(WindowOps.Foreground):browser?.DraggingFiles==true;
   internal bool KeepDockOpen=>overflow.Tracking||commandPending||acceptDismissal;
   internal bool LimitedSpace=>session?.Limited==true;
   public string BarError=>session?.Error;
@@ -28,7 +29,7 @@ namespace Prism {
   readonly TrayPlacement overflow=new TrayPlacement();
   readonly InputFrames inputs=new InputFrames();
   readonly DownloadBridge downloads=new DownloadBridge();
-  readonly Func<string,Browser> showDownload;
+  readonly Func<string,Task<bool>> showDownload;
   readonly QuickPlacement quickPlacement=new QuickPlacement();
   FilesShortcut filesShortcut;
   long nextShortcutCheck;
@@ -72,13 +73,22 @@ namespace Prism {
   double prev;
   Rect work;
   public Host(bool test=false,string dataDirectory=null){
-   smoke=test;Link=new ShellLink(test,dataDirectory);showDownload=OpenDownload;
+   smoke=test;SeparateFiles=!test;Link=new ShellLink(test,dataDirectory);showDownload=OpenDownload;
    Order=new DockOrder(test?null:dataDirectory??AppDomain.CurrentDomain.BaseDirectory);
    Link.Changed+=()=>{
     if(quietFirstSync){if(Link.Mode!=1)quietFirstSync=false;return;}
     if(Link.Mode==4||Link.Mode==5||Link.Mode==7)Message(Link.Status+"。打开「系统联动」查看。");
    };
    Dock=new Shelf(this);
+   Dock.SourceInitialized+=(s,e)=>{
+    if(SeparateFiles)FilePeer.Bind(Dock,h=>{
+     if(exiting||paused||!Dock.IsVisible||!Theme.Animate||!Theme.FunnelEnabled)return false;
+     var target=Tasks.FirstOrDefault(t=>t.Handle==h&&t.Key=="@files"&&!t.Minimized);
+     if(target==null||!WindowOps.Same(target))return false;
+     Dock.Dispatcher.BeginInvoke(new Action(()=>{if(!exiting&&WindowOps.Same(target))Do(target,"min");}));
+     return true;
+    });
+   };
   }
   public void Start(bool silentLogin=false){
    quietFirstSync=silentLogin&&Link.Enabled;
@@ -121,6 +131,7 @@ namespace Prism {
     ScheduleFrames();
   }
   public void ScheduleFrames(){
+   if(!Theme.Animate&&Dock.Moving)Dock.Settle();
    if(exiting||paused||!Dock.IsVisible||Dock.EdgeIdle||!Theme.Animate){StopFrames();return;}
    if(Dock.Moving){
      if(!rendering){
@@ -176,7 +187,7 @@ namespace Prism {
    }
    else{ResumePolling();session?.Set(Theme.ReplaceBar);Reveal();Tick();}
   }
-  public void Resume(){if(paused)Pause();if(paused)return;Reveal();OpenBoard(4);}
+  public void Resume(){if(paused)Pause();if(paused)return;Dock.RequestEdgeReveal();Reveal();OpenBoard(4);}
   public void OpenRecovery(){
    if(presets!=null){presets.Activate();return;}
    if(smoke||exiting)return;
@@ -218,6 +229,7 @@ namespace Prism {
    work=Platform.Area;Dock.Update(true);
    if(!paused&&!exiting)edges?.Sync(Tasks);
    browser?.RefreshTheme();Reveal();if(save)Link.PaletteChanged();
+   if(SeparateFiles&&Theme.CanSave)_=FilePeer.Send(null,FileRoute.Refresh);
   }
   public void ToggleLight(){Theme.Dark=!Theme.Dark;Apply();board?.ShowTab(board.Tab);}
   public void Overview(List<TaskItem> items=null,string app=null){
@@ -228,7 +240,7 @@ namespace Prism {
    mission.Closed+=(s,e)=>{mission=null;Reveal();if(!exiting)Tick();};
    mission.Show();if(mission!=null){HideBars();mission.Activate();}
   }
-  bool Valid(TaskItem t)=>t.Key=="@files"?browser!=null&&t.Handle==new WindowInteropHelper(browser).Handle:WindowOps.Same(t);
+  bool Valid(TaskItem t)=>!SeparateFiles&&t.Key=="@files"?browser!=null&&t.Handle==new WindowInteropHelper(browser).Handle:WindowOps.Same(t);
   public List<List<TaskItem>> Stages(){
     foreach(var group in stages)group.RemoveAll(t=>!Valid(t));
     stages.RemoveAll(g=>g.Count<2);
@@ -251,6 +263,7 @@ namespace Prism {
    if(tab==0)RefreshTasks();
    if(board==null){
     board=new Board(this);
+    board.SourceInitialized+=(s,e)=>ChooseRenderer((Board)s);
     board.Closed+=(s,e)=>{board=null;Reveal();};
     board.ShowTab(tab);board.Show();
    }else board.ShowTab(tab);
@@ -293,13 +306,19 @@ namespace Prism {
   internal void DesktopFiles(int group){
    string path=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
    if(String.IsNullOrEmpty(path)){Message("没有找到桌面目录。");return;}
+   if(SeparateFiles){ShowFiles(path,true,group);return;}
    OpenFolder(path);
    browser?.DesktopGroup(group);
   }
   public void OpenFolder(string path)=>ShowFiles(path,true);
-  void ShowFiles(string path,bool openLocation){
+  async void ShowFiles(string path,bool openLocation,int group=-1){
    if(exiting)return;
    mission?.Close();Dock.Dismiss();board?.Close();
+   if(SeparateFiles){
+    int op=group>=0?FileRoute.Group+group:openLocation?0:FileRoute.Show;
+    if(!await FilePeer.Send(path,op)&&!exiting&&!smoke)Message("文件窗口没有响应。可从 Dock 的文件菜单打开系统资源管理器。");
+    nextList=0;return;
+   }
    if(browser==null){
     browser=new Browser(path);
     browser.MinimizeRequested=()=>{var item=OwnFile();if(item!=null)Do(item,"min");};
@@ -337,7 +356,9 @@ namespace Prism {
    Commit(item,verb);
   }
   void Commit(TaskItem item,string verb){
-   if(item.Key=="@files"){
+   if(SeparateFiles&&item.Key=="@files"&&(verb=="full"||verb=="max"&&FilePeer.IsFull(item.Handle))){
+     FilePeer.Command(item,false);
+   }else if(!SeparateFiles&&item.Key=="@files"){
      if(browser==null||item.Handle!=new WindowInteropHelper(browser).Handle)return;
      if(verb=="close")browser.Close();
      else if(verb=="min")browser.WindowState=WindowState.Minimized;
@@ -359,7 +380,10 @@ namespace Prism {
   public async void Launch(string command){
    if(command=="explorer"){Files();return;}
    if(command=="trash"){OpenFolder(RecycleStore.Location);return;}
-   if(command=="native-files"){FileRoute.Native(browser?.CurrentFolder);return;}
+   if(command=="native-files"){
+     if(!SeparateFiles||!FilePeer.Command(Tasks.FirstOrDefault(t=>t.Key=="@files"),true))FileRoute.Native(browser?.CurrentFolder);
+     return;
+   }
    if(paused||smoke||exiting)return;
    // On a second arrow click, hand the actual input directly back to the
    // previous document. Toggling the hidden native button first can strand
@@ -457,10 +481,9 @@ namespace Prism {
    var pin=await Task.Run(()=>DockOrder.FromWindow(item));
    if(!exiting&&ticket==recentTicket)Order.Remember(pin);
   }
-  Browser OpenDownload(string path){
-   if(!Replaced||SkipTasks||!DefaultFiles||browser?.Working==true||browser?.IsEnabled==false)return null;
-   ShowFiles(System.IO.Path.GetDirectoryName(path),true);
-   browser?.RevealFile(path);return browser;
+  Task<bool> OpenDownload(string path){
+   if(!SeparateFiles||!Replaced||SkipTasks||!DefaultFiles)return Task.FromResult(false);
+   return FilePeer.Send(path,FileRoute.Select);
   }
   bool SkipTasks=>exiting||covered||paused||session?.Dormant==true;
   async void RefreshTasks(){
@@ -511,6 +534,7 @@ namespace Prism {
    if(exiting)return;
    long now=watch.ElapsedMilliseconds;
    CheckGraphics(now);
+   if(!paused&&session?.Dormant!=true)Dock.RecoverEdge();
    bool was=Replaced;session?.Poll();
    if(!smoke&&Theme.WinE&&(now>=nextShortcutCheck||session?.Dormant==true&&filesShortcut!=null)){
      var before=filesShortcut;
@@ -528,7 +552,10 @@ namespace Prism {
      lastLimited=LimitedSpace;if(board?.Tab==4)board.ShowTab(4);
    }
    if(paused||session?.Dormant==true){downloads.Clear();inputs.Release();HideBars();ParkPolling();return;}
-   if(YieldFullscreen(!smoke&&!paused&&mission==null&&WindowOps.Fullscreen))return;
+   // A fullscreen file window on a second display does not cover this Dock.
+   bool coversDock=!smoke&&mission==null&&WindowOps.Fullscreen;
+   bool filesFull=SeparateFiles?coversDock&&FilePeer.IsFull(WindowOps.Foreground):browser?.Immersive==true&&browser.IsActive;
+   if(YieldFullscreen(coversDock&&!filesFull))return;
    if(!smoke&&!paused){
     bool hold=budget.Poll(now,WindowOps.Foreground,Theme.Adaptive);
     ApplyBudget(hold);
@@ -538,7 +565,7 @@ namespace Prism {
    }
    if(mission!=null||now<grace){HideBars();return;}
    Dock.FlushDeferredLayout();
-   if(!smoke&&browser?.Immersive==true&&browser.IsActive){
+   if(!smoke&&filesFull){
      session?.ClearBlend();
      if(Theme.Edge)Dock.SetEdgePinned(false);
      var cursor=Platform.Cursor;

@@ -117,6 +117,11 @@ namespace Prism {
        "stationary dwell of 180 ms "+dpi);
     Test(S(920,1490,900)&&S(900,1150,1150)&&!S(900,1150,1350)&&S(900,1100,2000,true)&&
        S(900,1000,2200)&&!S(900,1000,2420),"inside, grace, popup hold and withdraw "+dpi);
+    sensor.Reset();
+    Test(!S(920,1599,0)&&!S(920,1599,150)&&S(920,1599,300),"dwell survives slow dispatcher samples "+dpi);
+    sensor.Reset();
+    Test(!S(920,1599,0)&&!S(920,1599,800)&&!S(920,1599,900)&&S(920,1599,980),
+       "long interruption requires a fresh dwell "+dpi);
    }
   }
   [STAThread]static int Main(){
@@ -173,10 +178,27 @@ namespace Prism {
          "rapid switching ends open without resizing Dock");
        d.SetEdgePinned(false);await Task.Delay(390);proximity.Stop();
      }
-     Theme.Motion=false;
+     d.SetEdgePinned(true);
+     Theme.Motion=false;host.ScheduleFrames();
+     Test(d.EdgeShown&&!Pass()&&d.Opening==1&&!proximity.IsEnabled,
+       "disabling motion mid-reveal settles the pinned Dock before stopping frames");
+     d.SlideTo(false);d.SetEdgePinned(true);
+     Test(d.EdgeShown&&!Pass(),"same desktop pin repairs a stale hidden target");
+     d.SetEdgePinned(false);proximity.Stop();d.SlideTo(false);
+     Theme.Motion=true;d.SetEdgePinned(true);
+     typeof(Host).GetMethod("StopFrames",flags).Invoke(host,null);
+     typeof(Shelf).GetField("startSlide",flags).SetValue(d,-1000L);
+     typeof(Host).GetMethod("Tick",flags).Invoke(host,null);
+     Test(d.EdgeShown&&!Pass()&&d.Opening==1&&!proximity.IsEnabled,
+       "host pulse finishes an overdue pinned reveal after frames stop");
+     Theme.Motion=false;d.SetEdgePinned(false);proximity.Stop();d.SlideTo(false);
      d.SlideTo(true);Test(d.EdgeShown&&!Pass(),"respect reduced motion");
      d.SlideTo(false);Test(d.EdgeIdle&&Pass(),"instant close");
-     host.OpenBoard(4);await Task.Delay(190);var board=Field<Board>(host,"board");
+     Theme.Motion=true;host.Resume();
+     Test(d.EdgeShown&&!Pass()&&proximity.IsEnabled,"manual resume immediately restores a clickable Dock and edge polling");
+     await Task.Delay(540);var board=Field<Board>(host,"board");
+     Test(d.EdgeShown&&!Pass(),"manual resume holds the Dock open beyond normal grace");
+     Theme.Motion=false;
      Picture(board,"Settings");board.ShowTab(2);await Task.Delay(160);Picture(board,"Appearance");
      Theme.Avoid=2;host.Apply(false);await Task.Delay(150);
      Test(!Pass()&&!proximity.IsEnabled&&d.IsVisible&&d.Opening==0,"fixed mode stops edge sensor");

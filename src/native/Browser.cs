@@ -766,7 +766,7 @@ namespace Prism
             double selectedY=cursor/tileColumns*RowHeight;
             if(cursor>=0&&selectedY>=y&&selectedY<y+scroller.ViewportHeight)index=cursor;
             double pos=index/tileColumns*RowHeight-y;
-            Theme.FileSize=value;Theme.Save();
+            Theme.FileSize=value;Theme.SaveFileSize();
             DisplayFileSize();
             homeWidth=0;UpdateHeaders();LayoutItems();
             if(canvas!=null){

@@ -17,7 +17,7 @@ using System.Windows.Media.Imaging;
 
 namespace Prism
 {
-    internal static class DockArt
+    internal static partial class DockArt
     {
         // One STA serializes shell work. A single frozen image can back all
         // dock rebuilds, DPI changes and palette changes for the same app.
@@ -207,11 +207,13 @@ namespace Prism
 
         // Reject UNC, device, relative, mapped and removable paths before
         // following a local link. Never resolve, repair, save or launch it.
-        internal static bool Local(string path)
+        internal static bool Local(string path)=>Local(path,true);
+        static bool Local(string path,bool allowJunction)
         {
             if(string.IsNullOrEmpty(path) || path.Length<4 || path[1]!=':' || path[2]!='\\' ||
                !char.IsLetter(path[0]) || path.IndexOf(':',2)>=0)return false;
-            if(GetDriveTypeW(path.Substring(0,3))!=3)return false;
+            uint type=GetDriveTypeW(path.Substring(0,3));
+            if(type!=3&&(allowJunction||type!=2))return false; // local removable media, never for shortcuts
             // A local-looking path can still redirect to a share or trigger a
             // cloud download. Inspect each component before going any deeper.
             string full=Path.GetFullPath(path);
@@ -224,6 +226,7 @@ namespace Prism
                 if(attr==uint.MaxValue || (attr&remote)!=0)return false;
                 if((attr&0x400)!=0)
                 {
+                    if(!allowJunction)return false;
                     // Migrated local applications may sit behind a directory
                     // junction. Exclude symlinks and cloud-provider tags.
                     var search=FindFirstFileW(part,out var data);

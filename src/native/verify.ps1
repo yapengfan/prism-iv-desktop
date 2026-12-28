@@ -26,6 +26,7 @@ try{
     Invoke-PrismCheck FolderLinksTest
     Invoke-PrismCheck ShortcutTest
     Invoke-PrismCheck LoginStartupTest
+    Invoke-PrismCheck DriveDispatchTest
     Invoke-PrismCheck FileTest
     Invoke-PrismCheck StyleTest
     Invoke-PrismCheck ControlGlassTest
@@ -47,7 +48,10 @@ try{
     Invoke-PrismPrivate LoginPanelTest login-panel
     Invoke-PrismPrivate IdlePollTest idle-poll
     Invoke-PrismPrivate DockPressureTest dock-pressure
+    Invoke-PrismPrivate FilePeerTest file-peer
+    Invoke-PrismPrivate BoardSoakTest board-soak
     Invoke-PrismPrivate FileIconsTest file-icons
+    Invoke-PrismPrivate MediaThumbnailTest media-thumbnail
     Invoke-PrismPrivate BrowserPerfTest browser-perf
     Invoke-PrismPrivate SortGestureTest sort-gesture
     Invoke-PrismPrivate WatchPerfTest watch-perf

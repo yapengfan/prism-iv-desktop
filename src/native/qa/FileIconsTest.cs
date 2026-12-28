@@ -58,7 +58,8 @@ namespace Prism {
    File.WriteAllText(invalid,"[Other]\r\nIconFile="+ico+"\r\n[InternetShortcut]\r\nIconFile=relative.ico");
    File.WriteAllText(P("demo.pdf"),"");
    Directory.CreateDirectory(P("folder.exe"));
-   Check(new[]{"txt","jpg","mov","zip","rar","docx","xlsx","pdf","cs"}.All(ext=>FileIcons.Key(P("old."+ext))==null)
+   Check(new[]{"txt","zip","rar","docx","xlsx","pdf","cs"}.All(ext=>FileIcons.Key(P("old."+ext))==null)
+     &&FileIcons.Key(P("old.jpg"))==P("old.jpg")&&FileIcons.Key(P("old.mov"))==P("old.mov")
      &&FileIcons.Key(a)==a&&FileIcons.Key(P("demo.lnk"))==P("demo.lnk")&&FileIcons.Key(P("x.OTHER"))==".other",
      "preserve category artwork and separate shortcuts from type associations");
    Check(FileIcons.Key(@"\\server\folder\sample.url")==null&&!DockArt.Local(@"\\server\bad.ico")&&

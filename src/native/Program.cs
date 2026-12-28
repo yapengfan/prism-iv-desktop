@@ -7,12 +7,12 @@ using System.Windows;
 using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Prism IV Desktop")]
-[assembly: AssemblyInformationalVersion("2.3.2")]
+[assembly: AssemblyInformationalVersion("2.3.3")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 yapengfan and Prism IV Desktop contributors")]
 [assembly: AssemblyProduct("Prism IV Desktop")]
 [assembly: AssemblyDescription("桌面工具栏 · 窗口总览 · 文件管理")]
-[assembly: AssemblyVersion("2.3.2.0")]
-[assembly: AssemblyFileVersion("2.3.2.0")]
+[assembly: AssemblyVersion("2.3.3.0")]
+[assembly: AssemblyFileVersion("2.3.3.0")]
 
 namespace Prism {
  internal static class Program {
@@ -43,6 +43,10 @@ namespace Prism {
   [STAThread]
   public static int Main(string[] args){
     if(args.Length>0&&args[0]=="--bar-guard")return TaskbarSession.Guard(args);
+    if(args.Length>0&&args[0]=="--files-show")return args.Length==1?FileRoute.Open(null,false,FileRoute.Show):2;
+    if(args.Length>0&&args[0]=="--folder-group")
+     return args.Length==2&&int.TryParse(args[1],out var group)&&group>=0&&group<=7?
+       FileRoute.Open(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),false,FileRoute.Group+group):2;
     if(args.Length==2&&args[0]=="--select")return FileRoute.Open(args[1],true);
     if(args.Length>0&&args[0]=="--folder")return args.Length<=2?FileRoute.Open(args.Length==1?null:args[1]):2;
     if(args.Length==1&&args[0]=="--files-restore")
@@ -95,8 +99,7 @@ namespace Prism {
       if(!smoke)MessageBox.Show("Prism 遇到错误，即将退出。Windows 原有任务栏仍可使用。\n"+e.Exception.GetType().Name,"Prism IV");
       if(host!=null)host.Quit();else app.Shutdown();
     };
-    System.Windows.Interop.HwndSource files=null;
-    app.Exit+=(s,e)=>{request?.Unregister(null);restoreRequest?.Unregister(null);files?.Dispose();host?.ReleaseBar();};
+    app.Exit+=(s,e)=>{request?.Unregister(null);restoreRequest?.Unregister(null);host?.ReleaseBar();};
     app.Startup+=(s,e)=>{
       bool first=!smoke&&!Theme.Configured;
       bool guide=false;
@@ -108,7 +111,6 @@ namespace Prism {
       }
       host=new Host(smoke);
       host.Start(quiet);
-      if(!smoke)files=FileRoute.Listen("desktop",host.OpenFolder);
       if(smoke)watch.Start();
       else request=ThreadPool.RegisterWaitForSingleObject(show,(state,timedOut)=>{
         if(!app.Dispatcher.HasShutdownStarted)try{

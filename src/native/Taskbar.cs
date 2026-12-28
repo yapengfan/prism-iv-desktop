@@ -82,18 +82,25 @@ namespace Prism {
       var work=new EdgeWorkArea();
       var tint=new DesktopAccent();var accentWatch=Stopwatch.StartNew();long updateAt=2500;
       var alive=Stopwatch.StartNew();var retry=Stopwatch.StartNew();int attempts=0,failures=0;
+      int high=0;
+      GuiSample? emergency=null;
       bool touched=false,peeking=false,hadReservation=false;
       var waitEdge=new WaitHandle[]{halt,peek};
       var front=IntPtr.Zero;
       try{
        do{
          if(main.HasExited||halt.WaitOne(0))break;
-         if(heartbeat.WaitOne(0))alive.Restart();
-         if(alive.ElapsedMilliseconds>9000)return 8;
+         if(heartbeat.WaitOne(0)){alive.Restart();high=0;}
          // A blocked dispatcher may no longer run its own safety check.
          // Only probe this verified parent on a missed heartbeat.
-         if(alive.ElapsedMilliseconds>=1800&&GuiSample.Read(main.Handle).Critical)
-           return GraphicsPressure.GuardExit;
+         long missed=alive.ElapsedMilliseconds;
+         if(missed>=1800){
+           var sample=GuiSample.Read(main.Handle);
+           if(GraphicsPressure.Unsafe(sample,ref high)||missed>9000&&!sample.Available){
+             emergency=sample;return GraphicsPressure.GuardExit;
+           }
+           if(missed>9000)return 8;
+         }
          if(!SameBar(h,shell))return 4;
          if(IsWindowVisible(h)){
             if(retry.ElapsedMilliseconds>5000){retry.Restart();attempts=0;}
@@ -144,6 +151,7 @@ namespace Prism {
        work.Release();
        if(touched)ShowOriginal(h,shell,failures!=0);
        if(!touched||!SameBar(h,shell)||IsWindowVisible(h))ready.Reset();
+       if(emergency.HasValue)GraphicsPressure.RecordGuard(emergency.Value);
       }
     }
     return 0;

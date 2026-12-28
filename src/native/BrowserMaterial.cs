@@ -41,7 +41,7 @@ namespace Prism {
       }
       if(previousState==WindowState.Maximized)WindowState=WindowState.Maximized;
     }
-    ApplyMaterial();Recoat();UpdateBar();
+    FilePeer.Publish(this);ApplyMaterial();Recoat();UpdateBar();
   }
   // A non-layered HWND allows DWM to diffuse what is behind this window.
   // Never show raw, legible desktop pixels through the working surface.

@@ -20,12 +20,22 @@ namespace Prism {
   readonly Stack<FileCell> recycleFolders=new Stack<FileCell>();
   readonly FileIcons fileIcons=new FileIcons();
   Image EntryIcon(Entry row,double size){
-   var image=(Image)FileArt.Icon(row.Location,row.Folder,size);
+   var image=!row.Folder&&NativeMedia.IsMedia(row.Location)?
+     new Image{Width=size,Height=size,Stretch=Stretch.Uniform,IsHitTestVisible=false}:
+     (Image)FileArt.Icon(row.Location,row.Folder,size);
    BindIcon(image,row);
    return image;
   }
   void BindIcon(Image image,Entry row){
-   fileIcons.Bind(image,row.FromDisk&&!row.Folder?row.Location:null,row.Modified.Ticks,row.Bytes);
+   fileIcons.Bind(image,row.Folder?null:row.Location,row.Modified.Ticks,row.Bytes,!row.FromDisk);
+   if(FileIcons.Delayed(image))fileIcons.Refill=RefillMedia;
+  }
+  void RefillMedia(){
+   if(ended)return;
+   foreach(var control in items){
+    if(control is FileCell cell&&FileIcons.Delayed(cell.Symbol)&&cell.DataContext is Entry row)
+     BindIcon(cell.Symbol,row);
+   }
   }
   bool Recyclable(Entry item)=>DirectoryView&&item.Source==null&&!Cascading;
   void PaintRows()=>SyncRows(false);
@@ -82,7 +92,7 @@ namespace Prism {
    if(cell.Stamp!=null)cell.Stamp.Text=row.Detail;
    if(cell.Length!=null)cell.Length.Text=row.Folder?"—":Bytes(row.Bytes);
    if(cell.Kind!=null)cell.Kind.Text=row.Kind;
-   cell.Symbol.Source=FileArt.Symbol(row.Location,row.Folder,cell.Symbol.Width);
+   if(row.Folder||!NativeMedia.IsMedia(row.Location))cell.Symbol.Source=FileArt.Symbol(row.Location,row.Folder,cell.Symbol.Width);
    BindIcon(cell.Symbol,row);
    Highlight(cell);
   }

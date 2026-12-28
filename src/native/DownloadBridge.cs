@@ -79,7 +79,7 @@ namespace Prism {
   long verifiedAt;
   readonly Stopwatch age=Stopwatch.StartNew();
   public void Clear(){known=null;prior=IntPtr.Zero;revision++;}
-  public async void Observe(IntPtr h,Func<string,Browser> show){
+  public async void Observe(IntPtr h,Func<string,Task<bool>> show){
    long now=age.ElapsedMilliseconds;
    if(h==prior){
     // A browser can keep focus for hours. Do not treat pre-existing or
@@ -111,13 +111,18 @@ namespace Prism {
      path=await ShellDispatch.Sta(()=>Selected(h));
     }
     if(path==null||!Fresh()||WindowOps.Foreground!=h)return;
-    Browser files=show(path);
-    if(files==null)return;
-    // The destination must be usable and the user must not have interacted
-    // with either view. Leave all reused, changed or ambiguous views alone.
-    for(int i=0;i<12&&!files.ShowsFile(path);i++)await Task.Delay(45);
-    if(!files.ShowsFile(path)||!files.IsActive||timer.ElapsedMilliseconds>=1800||Stamp()!=stamp||!SingleTab(h))return;
-    if(await ShellDispatch.Sta(()=>Selected(h))!=path||!files.IsActive||!files.ShowsFile(path)||Stamp()!=stamp||
+    if(!await show(path))return;
+    // Only retire Explorer after the peer twice confirms this exact file in
+    // its active window. Any timeout, input, or navigation leaves it intact.
+    Task<bool> Confirm()=>Task.Run(()=>FileRoute.Forward("window",path,FileRoute.Check)==true);
+    bool ready=false;
+    for(int i=0;i<12&&timer.ElapsedMilliseconds<1650;i++){
+     if(Stamp()!=stamp)return;
+     if(await Confirm()){ready=true;break;}
+     await Task.Delay(45);
+    }
+    if(!ready||timer.ElapsedMilliseconds>=1800||Stamp()!=stamp||!SingleTab(h))return;
+    if(await ShellDispatch.Sta(()=>Selected(h))!=path||!await Confirm()||Stamp()!=stamp||
        timer.ElapsedMilliseconds>=1800||!SingleTab(h)||GetWindowThreadProcessId(h,out var owner)!=thread||owner!=pid||
        Kind(h)!="CabinetWClass")return;
     PostMessageW(h,0x10,IntPtr.Zero,IntPtr.Zero);

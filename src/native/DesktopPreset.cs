@@ -40,7 +40,7 @@ namespace Prism {
         shortcut=Theme.WinE,writable=Theme.CanSave;
    Apply();
    if(!reapply)Theme.WinE=false;
-   Theme.Configured=true;Theme.CanSave=true;Theme.Save();
+   Theme.Configured=true;Theme.CanSave=true;Theme.SavePreset();
    if(Theme.CanSave)return true;
    Theme.Use(index);Theme.Dark=dark;Theme.Radius=radius;Theme.Frost=frost;Theme.Duo=duo;
    Theme.Scale=scale;Theme.DockIconSize=icons;Theme.FileSize=files;

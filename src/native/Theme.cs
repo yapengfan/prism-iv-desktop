@@ -131,19 +131,51 @@ namespace Prism {
           }
         }catch(IOException){}catch(UnauthorizedAccessException){}
     }
-    public static void Save(){
+    // Two processes share one small preference file. The file window owns
+    // only its icon scale. Never write a stale desktop snapshot back from it.
+    public static void SaveFileSize()=>SaveCore(true,false);
+    public static void Save()=>SaveCore(false,false);
+    // Applying a preset intentionally resets file scale to its preset value.
+    internal static void SavePreset()=>SaveCore(false,true);
+    static void SaveCore(bool sizeOnly,bool resetScale){
         if(!CanSave)return;
         try{
-          string temp=SettingsPath+"."+Guid.NewGuid().ToString("N")+".tmp";
+         using(var gate=new System.Threading.Mutex(false,@"Local\Prism.IV.Desktop.Preferences.23")){
+          bool held=false;
           try{
-           File.WriteAllLines(temp,new[]{"publicsetup="+(Configured?230:0),"palette="+Index,"dark="+(Dark?1:0),"radius="+Radius,"frost="+Frost,"blenddock="+(BlendDock?1:0),
+           try{held=gate.WaitOne(90);}catch(System.Threading.AbandonedMutexException){held=true;}
+           if(!held){CanSave=false;return;}
+           bool exists=File.Exists(SettingsPath);
+           if(exists&&(File.GetAttributes(SettingsPath)&FileAttributes.ReparsePoint)!=0||!PublicFolder(SettingsPath)){
+             CanSave=false;return;
+           }
+           var old=exists?File.ReadAllLines(SettingsPath):new string[0];
+           if(sizeOnly){
+            var lines=new System.Collections.Generic.List<string>(old);
+            // A file-only launch can precede first run. Mark it as public
+            // without completing setup or granting any integration permissions.
+            if(!exists)lines.Add("publicsetup=0");
+            lines.RemoveAll(l=>l.StartsWith("filesize=",StringComparison.Ordinal));
+            lines.Add("filesize="+FileSize);
+            WriteSettings(lines.ToArray());return;
+           }
+           if(!resetScale)foreach(var line in old)if(line.StartsWith("filesize=",StringComparison.Ordinal)&&
+             int.TryParse(line.Substring(9),out int v)&&v>=75&&v<=150&&v%25==0)FileSize=v;
+           WriteSettings(new[]{"publicsetup="+(Configured?230:0),"palette="+Index,"dark="+(Dark?1:0),"radius="+Radius,"frost="+Frost,"blenddock="+(BlendDock?1:0),
            "motion="+(Motion?1:0),"funnel="+(FunnelEnabled?1:0),"filesize="+FileSize,"dockicons="+DockIconSize,"outeredges="+OuterEdges,
            "duo="+(Duo?1:0),"dockstatus="+(DockStatus?1:0),"size="+Scale,"dockmode="+(ReplaceBar?1:0),"avoid="+Avoid,"battery="+(PowerSave?1:0),"desktopoutline="+(DesktopOutline?1:0),"adaptive="+(Adaptive?1:0),"wine="+(WinE?1:0),
            "loginquiet="+(LoginQuiet?1:0),"logindelay="+LoginDelay});
-           if(File.Exists(SettingsPath))File.Replace(temp,SettingsPath,null);
-           else File.Move(temp,SettingsPath);
-          }finally{if(File.Exists(temp))File.Delete(temp);}
+          }finally{if(held)gate.ReleaseMutex();}
+         }
         }catch(IOException){CanSave=false;}catch(UnauthorizedAccessException){CanSave=false;}
+    }
+    static void WriteSettings(string[] lines){
+        string temp=SettingsPath+"."+Guid.NewGuid().ToString("N")+".tmp";
+        try{
+         File.WriteAllLines(temp,lines);
+         if(File.Exists(SettingsPath))File.Replace(temp,SettingsPath,null);
+         else File.Move(temp,SettingsPath);
+        }finally{if(File.Exists(temp))File.Delete(temp);}
     }
  }
 }

@@ -148,7 +148,7 @@ namespace Prism {
   internal static bool AllowLayout(TaskItem item){
     if(item==null||item.Handle==IntPtr.Zero)return false;
     var h=item.Handle;
-    if(item.Key=="@files"){
+    if(item.Key=="@files"&&item.Pid==Self){
      if(GetWindowThreadProcessId(h,out uint p)==0||p!=Self)return false;
     }else if(!Same(item)||(GetWindowLongW(h,GWL_STYLE)&WS_THICKFRAME)==0)return false;
     return IsWindowEnabled(h)&&IsWindowVisible(h)&&!Cloaked(h);

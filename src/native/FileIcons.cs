@@ -28,6 +28,11 @@ namespace Prism {
   readonly Dispatcher ui=Dispatcher.CurrentDispatcher;
   readonly Dictionary<string,Job> lookup=new Dictionary<string,Job>(StringComparer.Ordinal);
   readonly LinkedList<Job> cache=new LinkedList<Job>(),waiting=new LinkedList<Job>();
+  // Defer saturation to the viewport itself: a marker on the recycled cell,
+  // not another queue retaining offscreen file names and controls.
+  static readonly object delayed=new object();
+  internal static bool Delayed(Image image)=>image?.Tag==delayed;
+  internal Action Refill;
   bool started;
   int posted;
   volatile bool closed;
@@ -35,7 +40,10 @@ namespace Prism {
   internal int Pending=>lookup.Count-cache.Count;
 
   internal static string Key(string path){
-   if(string.IsNullOrEmpty(path)||!FileArt.Placeholder(path))return null;
+   if(string.IsNullOrEmpty(path))return null;
+   if(NativeMedia.IsMedia(path))
+    return path.Length>=4&&path[1]==':'&&path[2]=='\\'&&char.IsLetter(path[0])&&path.IndexOf(':',2)<0?path:null;
+   if(!FileArt.Placeholder(path))return null;
    string ext;
    try{ext=Path.GetExtension(path).ToLowerInvariant();}catch(ArgumentException){return null;}
    switch(ext){
@@ -48,9 +56,15 @@ namespace Prism {
      return ext; // unknown type: query the association, never open the document
    }
   }
-  internal void Bind(Image image,string path,long stamp,long length){
+  internal void Bind(Image image,string path,long stamp,long length,bool associationOnly=false){
    Detach(image);
-   var key=Key(path);
+   if(Delayed(image))image.Tag=null;
+   bool media=NativeMedia.IsMedia(path);
+   var key=associationOnly?null:Key(path);
+   if(media){
+    image.Source=null;
+    if(key==null)key=Path.GetExtension(path).ToLowerInvariant();
+   }
    if(closed||key==null)return;
    if(key[0]=='.')stamp=length=0;
    if(lookup.TryGetValue(key,out var entry)){
@@ -68,7 +82,7 @@ namespace Prism {
    }
    var job=new Job{Key=key,Stamp=stamp,Length=length};
    lock(waiting){
-    if(waiting.Count>=MaxWaiting)return;
+    if(waiting.Count>=MaxWaiting){if(media)image.Tag=delayed;return;}
     if(!started){
      var thread=new Thread(Worker){Name="Prism file icons",IsBackground=true,Priority=ThreadPriority.BelowNormal};
      thread.SetApartmentState(ApartmentState.STA);
@@ -94,11 +108,18 @@ namespace Prism {
    lock(waiting){
     if(job.Node?.List!=waiting)return; // already being decoded
     waiting.Remove(job.Node);
+    // All prior work may be cancelled by a single scroll before the worker
+    // even starts. In that case there will be no completion to trigger refill.
+    if(!closed&&Refill!=null&&posted==0&&waiting.Count==0&&!ui.HasShutdownStarted){
+     var retry=Refill;Refill=null;
+     ui.BeginInvoke(DispatcherPriority.Background,new Action(()=>{if(!closed)retry();}));
+    }
    }
    if(lookup.TryGetValue(job.Key,out var current)&&current==job)lookup.Remove(job.Key);
   }
   void Complete(Job job,BitmapSource source){
-   lock(waiting){posted--;Monitor.Pulse(waiting);}
+   bool refill;
+   lock(waiting){posted--;refill=Refill!=null&&waiting.Count<=MaxWaiting/2;Monitor.Pulse(waiting);}
    if(closed)return;
    bool current=lookup.TryGetValue(job.Key,out var active)&&active==job;
    if(current){
@@ -116,6 +137,7 @@ namespace Prism {
     if(current&&source!=null)Apply(image,source);
    }
    job.Targets.Clear();
+   if(refill){var retry=Refill;Refill=null;retry?.Invoke();}
   }
   void Worker(){
    while(true){
@@ -135,11 +157,16 @@ namespace Prism {
   }
   public void Dispose(){
    lock(waiting){closed=true;waiting.Clear();Monitor.PulseAll(waiting);}
-   lookup.Clear();cache.Clear();
+   Refill=null;lookup.Clear();cache.Clear();
   }
 
   internal static BitmapSource Read(string key){
-   if(key[0]=='.')return Association(key);
+   if(key[0]=='.')return Association(key,NativeMedia.IsExtension(key));
+   if(NativeMedia.IsMedia(key)){
+    BitmapSource thumbnail=null;
+    try{thumbnail=DockArt.NativeThumbnail(key);}catch(Exception){/* provider unavailable */}
+    return thumbnail??Association(Path.GetExtension(key),true);
+   }
    if(!key.EndsWith(".url",StringComparison.OrdinalIgnoreCase))return DockArt.ReadLocal(key,true);
    if(!DockArt.Local(key))return null;
    // A Steam shortcut is an INI file. Never navigate the URL, launch a
@@ -192,13 +219,20 @@ namespace Prism {
   [DllImport("shell32.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]
   static extern IntPtr SHGetFileInfoW(string name,uint attributes,out FileInfoW info,uint size,uint flags);
   [DllImport("user32.dll")]static extern bool DestroyIcon(IntPtr icon);
-  static BitmapSource Association(string extension){
+  static BitmapSource Association(string extension,bool original=false){
    const uint useAttributes=0x10,icon=0x100,systemIndex=0x4000,normal=0x80;
    uint size=(uint)Marshal.SizeOf(typeof(FileInfoW));
-   if(SHGetFileInfoW(".prism-no-association-29d4",normal,out var unknown,size,useAttributes|systemIndex)==IntPtr.Zero)return null;
+   FileInfoW unknown=default;
+   if(!original&&SHGetFileInfoW(".prism-no-association-29d4",normal,out unknown,size,useAttributes|systemIndex)==IntPtr.Zero)return null;
    var result=SHGetFileInfoW(extension,normal,out var info,size,useAttributes|systemIndex|icon);
    if(info.Icon==IntPtr.Zero)return null;
-   if(result==IntPtr.Zero||info.Index==unknown.Index){DestroyIcon(info.Icon);return null;}
+   if(result==IntPtr.Zero||!original&&info.Index==unknown.Index){DestroyIcon(info.Icon);return null;}
+   if(original){
+    try{
+     var raw=System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(info.Icon,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());
+     raw.Freeze();return raw;
+    }finally{DestroyIcon(info.Icon);}
+   }
    return DockArt.TakeIcon(info.Icon,true);
   }
  }

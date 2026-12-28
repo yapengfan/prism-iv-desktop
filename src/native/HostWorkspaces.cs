@@ -67,7 +67,7 @@ namespace Prism {
     var monitor=slot==null?start:displays.FirstOrDefault(s=>s.DeviceName==slot.Monitor)??Forms.Screen.PrimaryScreen;
     var area=LayoutSlot.Work(monitor);
     var rect=slot==null?LayoutSlot.Tile(area,group.Count,i):slot.Bounds(area);
-    if(!area.Contains(rect)||rect.Width<120||rect.Height<96||group[i].Key=="@files"&&!FitsBrowser(rect)){
+    if(!area.Contains(rect)||rect.Width<120||rect.Height<96||group[i].Key=="@files"&&!(SeparateFiles?FilePeer.Fits(group[i].Handle,rect.Width,rect.Height):FitsBrowser(rect))){
       Message("当前工作区放不下这个布局，请减少平铺窗口数或在较大的屏幕上重试。");return;
     }
     boxes.Add(rect);
@@ -78,7 +78,7 @@ namespace Prism {
    int request=WindowOps.StartLayout();bool ok=true;
    for(int i=group.Count-1;i>=0;i--){
     var t=group[i];bool max=slots?[i].Maximized==true;
-    ok&=Valid(t)&&(t.Key=="@files"?PlaceBrowser(boxes[i],max):WindowOps.Place(t,boxes[i],max,request));
+    ok&=Valid(t)&&(!SeparateFiles&&t.Key=="@files"?PlaceBrowser(boxes[i],max):WindowOps.Place(t,boxes[i],max,request));
    }
    if(!ok)Message("个别应用未接受位置调整，其他窗口已排列。");
    nextList=0;

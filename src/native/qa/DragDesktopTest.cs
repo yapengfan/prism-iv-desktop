@@ -34,16 +34,27 @@ namespace Prism {
   }
   // A hidden desktop has no physical pointer. Feed actual viewport coordinates
   // into Browser's production gesture handlers rather than moving the cursor.
+  static async Task Ready(Browser b){
+   // Dropping a file completes on the Shell worker. The file may already
+   // exist while the original directory is still reloading. Wait for the
+   // real viewport before taking a snapshot for gesture assertions.
+   for(int i=0;i<150;i++){
+    await Task.Delay(30);
+    if(b.Working||Field<bool>(b,"loading")||Field<System.Collections.IList>(b,"visible").Count!=105)continue;
+    b.UpdateLayout();
+    if(Field<List<Button>>(b,"items").Count>=4&&Field<int>(b,"tileColumns")>0)return;
+   }
+   throw new TimeoutException("The source viewport did not return to 105 visible entries");
+  }
   static async Task Box(Browser b,bool tiles){
    string name=tiles?"grid":"list";
    void Call(string method,params object[] args)=>typeof(Browser).GetMethod(method,flags).Invoke(b,args);
    Call("ClearSelection");
    Call("SetView",tiles);
-   await Task.Delay(160);
+   await Ready(b);
    var scroll=Field<ScrollViewer>(b,"scroller");
    HashSet<string> Chosen()=>Field<HashSet<string>>(Field<object>(b,"tab"),"Chosen");
-   var visible=Field<System.Collections.IList>(b,"visible");
-   string Location(int i)=>Field<string>(visible[i],"Location");
+   string Location(int i)=>Field<string>(Field<System.Collections.IList>(b,"visible")[i],"Location");
    int cols=Field<int>(b,"tileColumns");
    double w=(Field<double>(b,"contentWidth")-19)/cols;
    double h=(double)typeof(Browser).GetProperty("RowHeight",flags).GetValue(b);
@@ -173,9 +184,10 @@ namespace Prism {
      foreach(string file in documents)File.WriteAllText(file,token);
      host=new Host(true);host.Start();
      b=new Browser(dir,FileArt.SampleComputer,()=>new[]{@"C:\",@"D:\"});b.Show();
-     await Task.Delay(560);
+     await Ready(b);
      Require(!Field<bool>(b,"loading")&&Field<System.Collections.IList>(b,"visible").Count==105,"loaded 105 sample items");
      await Copy(b,documents[0],dest,token);
+     await Ready(b);
      await Box(b,true);await Box(b,false);
      await ShiftMove(b,documents[1],dest,token);
      await Task.Delay(2200);

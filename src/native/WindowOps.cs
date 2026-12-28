@@ -185,6 +185,10 @@ namespace Prism
                 {
                     current.Key = last.Key; current.ModelId = last.ModelId; current.App = last.App;
                 }
+                else if (FilePeer.Recognize(h,pid))
+                {
+                    current.Key="@files";current.App="Prism 文件管理";
+                }
                 else pids.Add(appPid);
                 items.Add(current);
                 return true;
@@ -201,7 +205,7 @@ namespace Prism
             if(missing!=null)foreach(var pair in Names(missing))labels[pair.Key]=pair.Value;
             foreach (var item in items)
             {
-                if (!pids.Contains(item.AppPid)) continue;
+                if (item.Key=="@files" || !pids.Contains(item.AppPid)) continue;
                 if (!labels.TryGetValue(item.AppPid, out string label)) label = "App-" + item.AppPid;
                 item.Key = label.ToLowerInvariant();
                 item.ModelId=models[item.AppPid];

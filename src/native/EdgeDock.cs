@@ -13,6 +13,9 @@ namespace Prism {
   internal const double Rim=4;
   internal const long Grace=410;
   internal const int Dwell=180, Push=65;
+  // A busy dispatcher can take longer than the dwell itself between samples.
+  // Still discard stale observations after suspension or a long stall.
+  const int MaxSampleGap=450;
   // Stay entirely transparent until the user settles on the last two DIPs.
   // A large, predominantly vertical approach may shorten the wait. One
   // point at the edge (or a transient spike) is never sufficient.
@@ -30,7 +33,7 @@ namespace Prism {
    if(pressed&&!Up&&aim)requireExit=true;
    bool intent=false;
    if(!aim||pressed||requireExit||Up||hold)since=-1;
-   else if(since<0||Math.Abs(point.X-anchor)>5||now-last>130||now<last){
+   else if(since<0||Math.Abs(point.X-anchor)>5||now-last>MaxSampleGap||now<last){
     double dy=point.Y-prior.Y,dx=Math.Abs(point.X-prior.X);
     bool push=last>=0&&now>last&&now-last<=85&&dy>=32&&dy>=1.8*dx&&
       dy>=.65*(now-last)&&prior.X>=dock.Left&&prior.X<dock.Right;
@@ -51,7 +54,7 @@ namespace Prism {
   TranslateTransform rise;
   Border glint;
   double openness,startLift,duration;
-  long startSlide;
+  long startSlide,revealUntil;
   bool raised,sliding,passing,edgePinned;
   internal bool EdgeShown=>rise!=null&&raised&&!sliding;
   internal bool EdgeIdle=>rise!=null&&!raised&&!sliding;
@@ -64,7 +67,7 @@ namespace Prism {
   }
   void EdgeVisibility(){
    proximity.Stop();ResetSpring();
-   if(rise==null){edgePinned=false;PassEdge(false);return;}
+   if(rise==null){edgePinned=false;revealUntil=0;PassEdge(false);return;}
    if(!IsVisible){
     edge.Reset();raised=sliding=false;openness=0;
     Pose();return;
@@ -72,10 +75,31 @@ namespace Prism {
    StartEdge();
   }
   internal void SetEdgePinned(bool open){
-   if(edgePinned==open)return;
+   if(edgePinned==open){
+    if(rise!=null&&IsVisible&&Theme.Edge&&((open&&!raised)||(!open&&!proximity.IsEnabled)))StartEdge();
+    return;
+   }
    edgePinned=open;proximity.Stop();edge.Reset();
    pressedAbove=probeDrag=false;
    if(rise!=null&&IsVisible)StartEdge();
+  }
+  // Run on the existing host pulse. A missing render callback must never
+  // strand a pinned Dock with the HWND still set to click-through.
+  internal void RecoverEdge(){
+   if(rise==null||!Theme.Edge||!IsVisible)return;
+   long now=edgeClock.ElapsedMilliseconds;
+   if(sliding&&(!Theme.Animate||now-startSlide>=duration+80))AdvanceSlide();
+   if(!raised&&(edgePinned||now<revealUntil))SlideTo(true);
+  }
+  // Explicit user recovery bypasses animation. Host still owns visibility
+  // during pause, fullscreen and session changes.
+  internal void RequestEdgeReveal(){
+   if(rise==null||!Theme.Edge)return;
+   revealUntil=edgeClock.ElapsedMilliseconds+2500;
+   if(!IsVisible)return;
+   if(!edgePinned&&!proximity.IsEnabled)StartEdge();
+   SlideTo(true);Settle();Pose();
+   if(!probeDrag)Platform.PassThrough(this,false);
   }
   void StartEdge(){
    // Desktop and restored windows need no edge polling. Keep the fixed
@@ -134,8 +158,9 @@ namespace Prism {
    int interval=nearby||pressed||raised?32:Theme.Quiet?108:74;
    if((int)proximity.Interval.TotalMilliseconds!=interval)proximity.Interval=TimeSpan.FromMilliseconds(interval);
    DetectSpring(point,bounds,pressed);
-   bool keep=(raised&&IsMouseOver)||springVisible||arranging!=null||armed!=null||bubble!=null||host.KeepDockOpen;
-   bool want=edge.Sample(point,bounds,edgeClock.ElapsedMilliseconds,keep,pressed);
+   long now=edgeClock.ElapsedMilliseconds;
+   bool keep=now<revealUntil||(raised&&IsMouseOver)||springVisible||arranging!=null||armed!=null||bubble!=null||host.KeepDockOpen;
+   bool want=edge.Sample(point,bounds,now,keep,pressed);
    SlideTo(want);
   }
   internal void Settle(){

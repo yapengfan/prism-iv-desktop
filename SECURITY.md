@@ -1,6 +1,6 @@
 # 安全与问题反馈
 
-当前受理范围为本仓库的 2.3.2。请先检查 [Releases](https://github.com/yapengfan/prism-iv-desktop/releases) 是否有新版本。
+当前受理范围为本仓库的 2.3.3。请先检查 [Releases](https://github.com/yapengfan/prism-iv-desktop/releases) 是否有新版本。
 
 ## 普通问题
 

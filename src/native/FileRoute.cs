@@ -90,64 +90,126 @@ namespace Prism {
   [DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr h,out uint pid);
   [DllImport("user32.dll")]static extern bool AllowSetForegroundWindow(uint pid);
   [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern IntPtr SendMessageTimeoutW(IntPtr h,uint msg,IntPtr w,ref Copy data,uint flags,uint ms,out IntPtr result);
-  static bool Forward(string mode,string folder){
-    var h=FindWindowExW(messageOnly,IntPtr.Zero,null,title+mode);
-    if(h==IntPtr.Zero||GetWindowThreadProcessId(h,out uint pid)==0)return false;
+  internal const int Show=1,Refresh=2,Check=3,Select=4,Group=10;
+  const int protocol=0x50524631;
+  [DllImport("kernel32.dll",CharSet=CharSet.Unicode)]static extern uint GetFinalPathNameByHandleW(Microsoft.Win32.SafeHandles.SafeFileHandle file,StringBuilder name,uint count,uint flags);
+  static string FinalImage(string path){
+    using(var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){
+     var name=new StringBuilder(2048);
+     uint size=GetFinalPathNameByHandleW(stream.SafeFileHandle,name,(uint)name.Capacity,0);
+     return size>0&&size<name.Capacity?name.ToString():null;
+    }
+  }
+  // A shortcut and a file association may reach one image via two junctions.
+  internal static bool SameImage(uint pid){
     try{
-     using(var p=Process.GetProcessById((int)pid))
-      if(!String.Equals(p.MainModule.FileName,typeof(FileRoute).Assembly.Location,StringComparison.OrdinalIgnoreCase))return false;
+     using(var p=Process.GetProcessById((int)pid)){
+      string a=p.MainModule.FileName,b=typeof(FileRoute).Assembly.Location;
+      if(String.Equals(a,b,StringComparison.OrdinalIgnoreCase))return true;
+      if(!String.Equals(Path.GetFileName(a),Path.GetFileName(b),StringComparison.OrdinalIgnoreCase))return false;
+      string final=FinalImage(a);
+      return final!=null&&String.Equals(final,FinalImage(b),StringComparison.OrdinalIgnoreCase);
+     }
+    }catch{return false;}
+  }
+  // Only workers, or a short lived forwarding process, may wait on a peer.
+  // A timeout on a live listener is NOT permission to create a duplicate.
+  internal static bool? Forward(string mode,string folder,int op=0){
+    IntPtr h=IntPtr.Zero;uint pid;
+    do{
+     h=FindWindowExW(messageOnly,h,null,title+mode);
+     if(h==IntPtr.Zero)return null;
+    }while(GetWindowThreadProcessId(h,out pid)==0||!SameImage(pid));
+    try{
      string msg=folder??"";
-     var data=new Copy{Format=new IntPtr(0x50524631),Count=msg.Length*2+2,Data=Marshal.StringToHGlobalUni(msg)};
+     var data=new Copy{Format=new IntPtr(protocol+op),Count=msg.Length*2+2,Data=Marshal.StringToHGlobalUni(msg)};
      try{
-      AllowSetForegroundWindow(pid);
-      return SendMessageTimeoutW(h,74,IntPtr.Zero,ref data,2,2200,out var result)!=IntPtr.Zero&&result.ToInt32()==1;
+      if(op!=Check&&op!=Refresh)AllowSetForegroundWindow(pid);
+      return SendMessageTimeoutW(h,74,IntPtr.Zero,ref data,2,op==Check?90u:op==Show?1000u:1400u,out var result)!=IntPtr.Zero&&result.ToInt32()==1;
      }finally{Marshal.FreeHGlobal(data.Data);}
     }catch{return false;}
   }
-  public static HwndSource Listen(string mode,Action<string> open){
+  public static HwndSource Listen(string mode,Action<string> open)=>ListenCore(mode,(path,op)=>open(path),null);
+  static HwndSource ListenCore(string mode,Action<string,int> open,Browser peer){
     var cfg=new HwndSourceParameters(title+mode){ParentWindow=messageOnly,WindowStyle=0,Width=1,Height=1};
     var source=new HwndSource(cfg);
     source.AddHook((IntPtr h,int m,IntPtr w,IntPtr l,ref bool handled)=>{
      if(m!=74||l==IntPtr.Zero)return IntPtr.Zero;
      handled=true;
      var d=(Copy)Marshal.PtrToStructure(l,typeof(Copy));
-     if(d.Format.ToInt64()!=0x50524631||d.Count<2||d.Count>65522||d.Count%2!=0||d.Data==IntPtr.Zero)return IntPtr.Zero;
+     long op=d.Format.ToInt64()-protocol;
+     if(op<0||op>Select&&op<Group||op>Group+7||peer==null&&op!=0||
+        d.Count<2||d.Count>65522||d.Count%2!=0||d.Data==IntPtr.Zero)return IntPtr.Zero;
      var s=Marshal.PtrToStringUni(d.Data,d.Count/2-1);
      if(!Location(s,out var location,out _)||source.Dispatcher.HasShutdownStarted)return IntPtr.Zero;
-     source.Dispatcher.BeginInvoke(new Action(()=>open(location)));
+     if(op==Check)return peer.IsActive&&peer.IsEnabled&&location!=null&&peer.ShowsFile(location)?new IntPtr(1):IntPtr.Zero;
+     if(op==Select&&(location==null||peer.Working||!peer.IsEnabled))return IntPtr.Zero;
+     source.Dispatcher.BeginInvoke(new Action(()=>open(location,(int)op)));
      return new IntPtr(1);
     });
     return source;
   }
-  public static int Open(string text,bool select=false){
+  public static int Open(string text,bool select=false,int op=0){
    string folder;
    if(select){
     if(!Location(text,out folder,out _)||folder==null||!File.Exists(folder))return 2;
+    op=Select;
    }else if(!Resolve(text,out folder,out var special))return special==null?2:Native(special)?0:3;
-   if(Forward("desktop",folder)||Forward("window",folder))return 0;
-   // Launching a folder while Prism is off must not start the Dock, Windhawk
-   // or the taskbar guard. Elect a single standalone window even on cold start.
+   int ForwardResult(){
+    bool? f=op==0?Forward("desktop",folder):null;
+    f=f??Forward("window",folder,op);
+    return !f.HasValue?-1:f.Value?0:4;
+   }
+   int status=ForwardResult();if(status>=0)return status;
    using(var gate=new Mutex(false,@"Local\Prism.IV.Standalone.Public23")){
     bool owned=false;
     try{
-     try{owned=gate.WaitOne(2500);}catch(AbandonedMutexException){owned=true;}
-     if(Forward("desktop",folder)||Forward("window",folder))return 0;
-     Theme.CanSave=Theme.PublicFolder(Theme.SettingsPath);
-     if(Theme.CanSave)Theme.Load();
+     try{owned=gate.WaitOne(3500);}catch(AbandonedMutexException){owned=true;}
+     status=ForwardResult();if(status>=0)return status;
+     if(!owned)return 4;
+     bool publicFolder=Theme.PublicFolder(Theme.SettingsPath);
+     Theme.CanSave=Theme.CanSave&&publicFolder;
+     if(publicFolder)Theme.Load();
      var app=new Application{ShutdownMode=ShutdownMode.OnMainWindowClose};
-     var browser=new Browser(folder);
+     SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(app.Dispatcher));
+     var browser=new Browser(select?Path.GetDirectoryName(folder):folder);
      app.MainWindow=browser;
      WindowState last=WindowState.Normal;
      browser.StateChanged+=(s,e)=>{if(browser.WindowState!=WindowState.Minimized)last=browser.WindowState;};
-     using(var listener=Listen("window",path=>{
+     void Activate(){
+       var from=WindowOps.ForegroundWindow;int at=Environment.TickCount;
        if(browser.WindowState==WindowState.Minimized)browser.WindowState=last;
-       browser.OpenTab(path);browser.Activate();
-     })){
-       browser.Show();browser.Activate();
-       if(owned){gate.ReleaseMutex();owned=false;}
+       browser.Activate();
+       FilesShortcut.RequestFocus(new WindowInteropHelper(browser).Handle,from,at,()=>!app.Dispatcher.HasShutdownStarted);
+     }
+     void Receive(string path,int action){
+       if(!browser.IsVisible||app.Dispatcher.HasShutdownStarted)return;
+       if(action==Refresh){
+        if(publicFolder&&Theme.PublicFolder(Theme.SettingsPath)){Theme.Load();browser.RefreshTheme();}
+        return;
+       }
+       if(!browser.IsEnabled)return;
+       if(action==Select){
+        if(browser.Working)return;
+        browser.OpenTab(Path.GetDirectoryName(path));browser.RevealFile(path);
+       }else if(action!=Show)browser.OpenTab(path);
+       if(action>=Group)browser.DesktopGroup(action-Group);
+       Activate();
+     }
+     using(var listener=ListenCore("window",Receive,browser)){
+       browser.SourceInitialized+=(s,e)=>FilePeer.Attach(browser,()=>last);
+       browser.Show();
+       if(select)browser.RevealFile(folder);
+       if(op>=Group)browser.DesktopGroup(op-Group);
+       Activate();
+       gate.ReleaseMutex();owned=false;
        return app.Run();
      }
-    }catch{return Native(folder)?0:3;}
+    }catch{
+     // The executable can receive a file to select. Never start that file
+     // as an Explorer command if standalone UI initialization fails.
+     return !select&&(folder==null||folder==Access||folder==RecycleStore.Location||Directory.Exists(folder))&&Native(folder)?0:3;
+    }
     finally{if(owned)gate.ReleaseMutex();}
    }
   }

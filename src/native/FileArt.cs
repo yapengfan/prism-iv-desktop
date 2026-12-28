@@ -12,7 +12,7 @@ using System.Windows.Media;
 
 namespace Prism
 {
-    internal static class FileArt
+    internal static partial class FileArt
     {
         // This vector cache is keyed by visual role only. The browser can
         // replace placeholders asynchronously without changing the layout.
@@ -282,22 +282,61 @@ namespace Prism
             return grid;
         }
 
-        static Task<List<Disk>> reading;
-        static DateTime started;
-        // Share a single short-lived snapshot across window resize events.
-        static async void FillDrives(ContentControl host,Func<List<Disk>,FrameworkElement> build)
+        [ThreadStatic] static Task<List<Disk>> reading;
+        [ThreadStatic] static DateTime started;
+        // The control owns its callback. A stalled drive should not retain a
+        // discarded layout, the Browser or its tabs through the pending task.
+        sealed class DriveFill
         {
-            if(reading==null || (reading.IsCompleted && (DateTime.UtcNow-started).TotalSeconds>2))
+            readonly ContentControl host;
+            readonly object placeholder;
+            Func<List<Disk>,FrameworkElement> build;
+            internal DriveFill(ContentControl host,Func<List<Disk>,FrameworkElement> build)
+            {
+                this.host=host;this.build=build;placeholder=host.Content;
+                host.Unloaded+=Cancel;
+            }
+            void Cancel(object sender,RoutedEventArgs e)
+            {
+                host.Unloaded-=Cancel;
+                build=null;
+            }
+            internal void Apply(List<Disk> disks)
+            {
+                var render=build;
+                Cancel(null,null);
+                if(render==null || host.Dispatcher.HasShutdownStarted ||
+                   !ReferenceEquals(host.Content,placeholder))return;
+                host.Content=disks==null?UI.Gap(UI.T("无法读取驱动器",13,Theme.Muted),8):render(disks);
+            }
+        }
+        // Share a single short-lived snapshot across window resize events.
+        static Task FillDrives(ContentControl host,Func<List<Disk>,FrameworkElement> build)
+        {
+            host.VerifyAccess();
+            if(reading==null || reading.IsFaulted || reading.IsCanceled ||
+               (reading.IsCompleted && (DateTime.UtcNow-started).TotalSeconds>2))
             {
                 started=DateTime.UtcNow;
                 reading=Task.Run(ReadDisks);
             }
-            List<Disk> items;
-            try { items=await reading; }
-            catch(Exception e) when(e is IOException || e is UnauthorizedAccessException ||
-                                    e is System.Security.SecurityException)
-            { host.Content=UI.Gap(UI.T("无法读取驱动器",13,Theme.Muted),8);return; }
-            host.Content=build(items);
+            return QueueDrives(reading,host.Dispatcher,new WeakReference<DriveFill>(new DriveFill(host,build)));
+        }
+        // A standalone browser can be constructed before Application.Run
+        // installs a SynchronizationContext. Never build controls on the pool.
+        static async Task QueueDrives(Task<List<Disk>> snapshot,System.Windows.Threading.Dispatcher ui,
+                                      WeakReference<DriveFill> target)
+        {
+            List<Disk> items=null;
+            try { items=await snapshot.ConfigureAwait(false); }
+            catch(Exception) when(snapshot.IsFaulted || snapshot.IsCanceled) { /* Local error view below. */ }
+            if(ui.HasShutdownStarted || ui.HasShutdownFinished)return;
+            try {
+                _=ui.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background,new Action(()=>{
+                    if(target.TryGetTarget(out var fill))fill.Apply(items);
+                }));
+            }
+            catch(InvalidOperationException) when(ui.HasShutdownStarted || ui.HasShutdownFinished) { }
         }
         public static FrameworkElement Computer(double width,Action<string> open)=>Computer(width,open,null,null);
         public static FrameworkElement Computer(double width,Action<string> open,Action<FrameworkElement,string> context,
@@ -375,7 +414,7 @@ namespace Prism
                     new Disk{Path=@"D:\",Name="工作资料",Free=542*gb,Total=953*gb}
                 });
             }
-            else FillDrives(host,drives);
+            else _=FillDrives(host,drives);
             return pane;
         }
     }

@@ -47,19 +47,67 @@ namespace Prism {
  internal sealed partial class Host {
   [DllImport("gdi32.dll")]static extern IntPtr CreateSolidBrush(uint color);
   [DllImport("gdi32.dll")]static extern bool DeleteObject(IntPtr brush);
+  static void ExerciseMemory(Action<bool,string> check){
+   GuiSample At(ulong mib)=>new GuiSample(99,50,mib);
+   var low=At(128);
+   check(At(511).Cool&&!At(512).Cool&&!At(639).Warm&&At(640).Warm&&
+      !At(1023).High&&At(1024).High&&!At(1535).Critical&&At(1536).Critical,
+      "private MiB thresholds for restore, reduction, sustained pressure and emergency");
+   var policy=new GraphicsPressure();
+   check(policy.Observe(new GuiSample(120,2048,128),0)==GraphicsMode.Parked&&
+      policy.Observe(low,6000)==GraphicsMode.Parked&&!policy.Resume(default,6000)&&
+      !policy.Resume(low,11999)&&policy.Resume(low,12000),"USER emergency latches until a safe manual retry");
+   check(policy.Observe(new GuiSample(1536,50,128),12010)==GraphicsMode.Parked&&
+      !policy.Resume(low,12011)&&policy.Resume(low,18010),"sudden GDI jump parks and prevents immediate re-entry");
+   check(policy.Observe(new GuiSample(1345,50,5328),18100)==GraphicsMode.Parked&&
+      policy.Resume(low,24100)&&policy.Observe(At(3150),24110)==GraphicsMode.Parked,
+      "both recorded private memory spikes park immediately even with only 99 GDI");
+   check(!policy.Resume(At(512),30110)&&!policy.Resume(low,36109)&&policy.Resume(low,36110),
+      "manual recovery needs a fresh healthy sample after the last rejected reading");
+   policy=new GraphicsPressure();
+   check(policy.Observe(At(640),0)==GraphicsMode.Reduced,"memory alone reduces motion and caches");
+   for(int t=150;t<=6000;t+=150)policy.Observe(low,t);
+   check(policy.Mode==GraphicsMode.Reduced&&policy.Observe(low,6150)==GraphicsMode.Normal,
+      "faster host pulse does not shorten the six-second cooling period");
+   policy.Observe(At(650),6300);
+   for(int t=6450;t<=18300;t+=150)policy.Observe(low,t);
+   check(policy.Mode==GraphicsMode.Reduced&&policy.Observe(low,18450)==GraphicsMode.Normal,
+      "rapid rebound doubles the cooling period");
+   policy.Observe(At(650),18600);
+   for(int t=18750;t<=42600;t+=150)policy.Observe(low,t);
+   check(policy.Mode==GraphicsMode.Reduced&&policy.Observe(low,42750)==GraphicsMode.Normal,
+      "repeated rebounds extend cooling to 24 seconds");
+   policy=new GraphicsPressure();
+   check(policy.Observe(At(0),0)==GraphicsMode.Reduced&&policy.Observe(low,150)==GraphicsMode.Reduced&&
+      policy.Observe(low,8000)==GraphicsMode.Reduced&&!At(0).Cool&&!new GuiSample(0,50,128).Cool,
+      "missing probes and long sampling gaps cannot re-enable rendering");
+   check(policy.Observe(At(1024),8150)==GraphicsMode.Reduced&&policy.Observe(At(1024),8300)==GraphicsMode.Reduced&&
+      policy.Observe(At(1024),8450)==GraphicsMode.Parked,"three high private readings park the Dock");
+   int high=0;
+   check(!GraphicsPressure.Unsafe(At(1024),ref high)&&!GraphicsPressure.Unsafe(low,ref high)&&
+      !GraphicsPressure.Unsafe(At(1024),ref high)&&!GraphicsPressure.Unsafe(At(1024),ref high)&&
+      GraphicsPressure.Unsafe(At(1024),ref high),"guard pressure streak resets on an ordinary reading");
+  }
   internal async Task ExercisePressure(Action<bool,string> check,Action<Shelf,string> picture){
    pulse.Stop();Dock.ExerciseDeferred(check);
+   ExerciseMemory(check);
    OpenFolder(Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"..","bin")));
    var files=browser;
    await Task.Delay(420);
    Dock.SetEdgePinned(true);Dock.Settle();
    var initial=GuiSample.Current();
-   check(initial.Cool&&Dock.CachedArt>0&&files.IsVisible,"healthy real WPF counters "+initial.Gdi+"/"+initial.User);
-   var low=new GuiSample(100,50);
-   var policy=new GraphicsPressure();
-   check(policy.Observe(new GuiSample(120,2048))==GraphicsMode.Parked&&
-      policy.Observe(low)==GraphicsMode.Parked&&!policy.Resume(default)&&policy.Resume(low),"USER emergency latches until safe manual recovery");
-   check(policy.Observe(new GuiSample(1536,50))==GraphicsMode.Parked&&policy.Resume(low),"sudden GDI jump parks immediately");
+   using(var self=System.Diagnostics.Process.GetCurrentProcess()){
+    var external=GuiSample.Read(self.Handle);
+    check(initial.Cool&&external.Cool&&Math.Abs((long)external.PrivateMiB-(self.PrivateMemorySize64>>20))<32&&
+       Dock.CachedArt>0&&files.IsVisible,"real WPF counters "+initial.Gdi+"/"+initial.User+", private MiB="+initial.PrivateMiB);
+   }
+   var low=new GuiSample(100,50,128);
+   long now=watch.ElapsedMilliseconds;
+   void Feed(GuiSample sample,int step=150)=>ObserveGraphics(sample,now+=step);
+   // Simulate time only inside this child. Keep the live clock and the
+   // production manual recovery path unchanged and avoid a real 12 s wait.
+   void ElapseCooldown()=>typeof(GraphicsPressure).GetField("parkedAt",BindingFlags.NonPublic|BindingFlags.Instance)
+      .SetValue(graphics,watch.ElapsedMilliseconds-GraphicsPressure.Cooldown);
    // Bounded, short-lived solid brushes in this child only. Never stress a
    // real application or approach the OS handle limit. Higher values are synthetic.
    var brushes=new List<IntPtr>(400);
@@ -72,7 +120,7 @@ namespace Prism {
      brushes.Add(brush);
     }
     var warm=GuiSample.Current();
-    ObserveGraphics(warm);
+    Feed(warm);
     ApplyBudget(false);AnimateGlass();
     check(warm.Gdi>=initial.Gdi+395&&graphics.Mode==GraphicsMode.Reduced&&Theme.Quiet&&
       Dock.CachedArt==0&&!rendering&&!draw.IsEnabled&&Dock.IsVisible,
@@ -80,16 +128,20 @@ namespace Prism {
     Dock.Update(true);Dock.Settle();
     check(Dock.CachedArt==0&&Dock.EdgeShown,"a rebuild cannot recreate caches during pressure");
     picture(Dock,"Reduced");
-    for(int i=0;i<4;i++)ObserveGraphics(low);
-    ObserveGraphics(default);ObserveGraphics(low);
+    for(int i=0;i<5;i++)Feed(low,1200);
+    Feed(default);Feed(low);
     check(Theme.Quiet&&Dock.CachedArt==0,"failed probe breaks recovery streak");
-    for(int i=0;i<4;i++)ObserveGraphics(low);
-    check(!Theme.Quiet&&Dock.CachedArt>0,"five healthy samples restore animation and caches");
-    var high=new GuiSample(850,50);
-    ObserveGraphics(high);ObserveGraphics(high);ObserveGraphics(warm);
-    ObserveGraphics(high);ObserveGraphics(high);
+    for(int i=0;i<5;i++)Feed(low,1200);
+    check(!Theme.Quiet&&Dock.CachedArt>0,"six healthy seconds restore animation and caches");
+    check(((System.Windows.Interop.HwndSource)System.Windows.PresentationSource.FromVisual(Dock)).CompositionTarget.RenderMode==
+      System.Windows.Interop.RenderMode.SoftwareOnly,"after a spike use a session-local software surface on this Dock only");
+    var high=new GuiSample(850,50,128);
+    Feed(new GuiSample(99,50,640));
+    check(Theme.Quiet&&Dock.CachedArt==0&&Dock.IsVisible,"private memory pressure alone stops animation without hiding controls");
+    Feed(high);Feed(high);Feed(warm);
+    Feed(high);Feed(high);
     check(!paused&&Dock.IsVisible&&Theme.Quiet,"short spike keeps controls usable");
-    ObserveGraphics(high);
+    Feed(high);
     check(paused&&!Dock.IsVisible&&!rendering&&!draw.IsEnabled&&!pulse.IsEnabled&&files==browser&&files.IsVisible,
       "sustained pressure parks the Dock and preserves the same file window");
     Pause();
@@ -98,7 +150,7 @@ namespace Prism {
     foreach(var brush in brushes)DeleteObject(brush);
     Theme.Adaptive=wasAdaptive;
    }
-   Pause();
+   ElapseCooldown();Pause();
    check(!paused&&Dock.IsVisible&&pulse.IsEnabled&&!Theme.Quiet&&files==browser&&files.IsVisible,
     "manual resume after real pressure release");
    // Exercise the helper exit path without starting a helper or setting a
@@ -112,7 +164,7 @@ namespace Prism {
        !(bool)typeof(TaskbarSession).GetField("requested",f).GetValue(session),
        "guard pressure exit does not reacquire the taskbar");
    }finally{session.Dispose();session=null;}
-   Pause();Dock.SetEdgePinned(true);Dock.Settle();
+   ElapseCooldown();Pause();Dock.SetEdgePinned(true);Dock.Settle();
    await Task.Delay(580);
    check(Dock.IsVisible&&Dock.CachedArt>0&&Theme.Motion&&Theme.ReplaceBar&&Theme.Avoid==3&&Theme.Adaptive==wasAdaptive,
     "same preferences and visible Dock after recovery");

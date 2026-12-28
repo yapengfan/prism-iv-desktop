@@ -114,6 +114,11 @@ namespace Prism {
      Assert(Theme.WinE,"explicit Win+E opt-in");Theme.WinE=false;
      Assert(Theme.Edge,"edge preference");Theme.Avoid=2;
      Assert(Theme.Index==1&&Theme.Scale==75&&Theme.Radius==40,"Load");
+     Theme.Use(3);Theme.FileSize=150;Theme.SaveFileSize();Theme.Load();
+     Assert(Theme.Index==1&&Theme.FileSize==150,"file peer only writes scale");
+     Theme.FileSize=100;Theme.Use(2);Theme.Save();Theme.Load();
+     Assert(Theme.Index==2&&Theme.FileSize==150,"Dock preserves file scale");
+     Theme.Use(1);Theme.FileSize=100;Theme.SaveFileSize();
      foreach(bool blend in new[]{false,true})
      foreach(bool status in new[]{false,true}){
        Theme.BlendDock=blend;Theme.DockStatus=status;
