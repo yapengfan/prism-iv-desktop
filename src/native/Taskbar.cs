@@ -90,6 +90,10 @@ namespace Prism {
          if(main.HasExited||halt.WaitOne(0))break;
          if(heartbeat.WaitOne(0))alive.Restart();
          if(alive.ElapsedMilliseconds>9000)return 8;
+         // A blocked dispatcher may no longer run its own safety check.
+         // Only probe this verified parent on a missed heartbeat.
+         if(alive.ElapsedMilliseconds>=1800&&GuiSample.Read(main.Handle).Critical)
+           return GraphicsPressure.GuardExit;
          if(!SameBar(h,shell))return 4;
          if(IsWindowVisible(h)){
             if(retry.ElapsedMilliseconds>5000){retry.Restart();attempts=0;}
@@ -265,6 +269,9 @@ namespace Prism {
    StandDown();
    if(!requested)return;
    LastErrorCode=code;
+   if(code==GraphicsPressure.GuardExit){
+    requested=false;owner.ParkForGraphics(GuiSample.Current());return;
+   }
    if(code==1||code==2||retries>=Backoff.Length){StopRetry(code);return;}
    Error="正在恢复 Dock（"+code+"）";
    candidate=IntPtr.Zero;waiting=0;

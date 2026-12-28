@@ -2,7 +2,7 @@
 
 Copyright (c) 2026 yapengfan and Prism IV Desktop contributors
 
-Prism IV Desktop 的原创代码以 **GPL-3.0-only** 提供，见 [LICENSE](https://github.com/yapengfan/prism-iv-desktop/blob/v2.3.1/LICENSE)。本次分发对应的[完整源码、构建脚本和测试](https://github.com/yapengfan/prism-iv-desktop/tree/v2.3.1)可在同一[发布页](https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.1)免费下载。适用范围以各自许可和权利人为准。
+Prism IV Desktop 的原创代码以 **GPL-3.0-only** 提供，见 [LICENSE](https://github.com/yapengfan/prism-iv-desktop/blob/v2.3.2/LICENSE)。本次分发对应的[完整源码、构建脚本和测试](https://github.com/yapengfan/prism-iv-desktop/tree/v2.3.2)可在同一[发布页](https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.2)免费下载。适用范围以各自许可和权利人为准。
 
 ## 视觉与交互
 
@@ -15,7 +15,7 @@ Prism IV Desktop 的原创代码以 **GPL-3.0-only** 提供，见 [LICENSE](http
 
 [Windhawk](https://github.com/ramensoftware/windhawk) 及下列模组由用户另行安装和管理。便携包和源码仓库均不含 Windhawk 本体、模组程序、模组 C++ 源码或上游设置声明的独立副本。Prism 调用用户选择的本地 CLI，向现有模组传递主题配置。应用时会启用这六个模组，必要时启动外部引擎。请先阅读 [Windhawk 的许可](https://github.com/ramensoftware/windhawk/blob/main/LICENSE) 以及各模组的源码和说明。
 
-以下版本用于制作和验证预设。许可标记沿用[上游源码的声明](https://github.com/ramensoftware/windhawk-mods/tree/88b19e106851e810d90f0962f69c327f8fb054b2/mods)。目标名称、属性和配置字段用于互操作。主题作者可通过[本地重建说明](https://github.com/yapengfan/prism-iv-desktop/blob/v2.3.1/docs/BUILD.md)使用上游源文件核验这些字段。
+以下版本用于制作和验证预设。许可标记沿用[上游源码的声明](https://github.com/ramensoftware/windhawk-mods/tree/88b19e106851e810d90f0962f69c327f8fb054b2/mods)。目标名称、属性和配置字段用于互操作。主题作者可通过[本地重建说明](https://github.com/yapengfan/prism-iv-desktop/blob/v2.3.2/docs/BUILD.md)使用上游源文件核验这些字段。
 
 | 模组源码 | 版本 | 作者 | 上游标记 |
 | --- | --- | --- | --- |

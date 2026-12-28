@@ -27,19 +27,34 @@ namespace Prism {
    effect.Freeze();return effect;
   }
   readonly List<Entry> items=new List<Entry>();
+  bool cacheIcons=true;
+  internal void SetIconCache(bool enabled){
+   if(cacheIcons==enabled)return;
+   cacheIcons=enabled;
+   foreach(var it in items){
+    if(!enabled)it.Art.CacheMode=null;
+    else if(Theme.Dark||UsesAppArt(it.Pin,it.Task))it.Art.CacheMode=new BitmapCache(Math.Max(1,Platform.Dpi*sz));
+   }
+  }
   readonly DispatcherTimer preview=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(190)};
   readonly DispatcherTimer leave=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(215)};
   Window bubble;
   Entry hot,paintedHot,activeEntry;
   string layout="";
   bool deferredLayout;
-  internal void FlushDeferredLayout(){if(deferredLayout&&!Busy)Update(false);}
+  internal void FlushDeferredLayout(){if(deferredLayout&&!Busy&&!EdgeIdle)Update(false);}
+  // The tucked, click-through Dock only displays its thin lip. Keep the
+  // current task snapshot in Host and materialize the latest one on demand.
+  void PrepareReveal(){
+    if(deferredLayout&&EdgeIdle&&arranging==null)LayoutDock(false,true);
+  }
   Canvas deck;
   Glass face,thumb;
   TranslateTransform travel;
   bool ThumbMoving=>target>=0&&(Math.Abs(x-target)>.015||Math.Abs(velocity)>.2);
   public bool Moving=>sliding||ThumbMoving;
   public Rect IconRect(TaskItem item){
+    PrepareReveal();
     var entry=items.Find(it=>Match(it,item));
     if(entry==null)return Rect.Empty;
     return new Rect(Left+(entry.X-16)*sz,Top+23*sz,32*sz,32*sz);
@@ -165,10 +180,16 @@ namespace Prism {
    return UsesAppArt(null,task)?DockArt.Create(null,task,fallback,size):fallback;
   }
   List<TaskItem> OutsideDock()=>host.Tasks.Where(t=>!items.Any(it=>Match(it,t))).ToList();
-  public void Update(bool force){
+  public void Update(bool force)=>LayoutDock(force,false);
+  void LayoutDock(bool force,bool revealing){
+   // Still populate the initial pins so the whole intended edge is usable.
+   // Explicit theme, size, pin order and monitor changes take effect at once.
+   if(!force&&!revealing&&EdgeIdle&&(items.Count>8||host.Pins.Count==0)){
+    deferredLayout=true;return;
+   }
    // A task or pin can change during a drag or hover. Rebuild once after
    // the pointer leaves, even if every subsequent snapshot is identical.
-   if(!force&&Busy){
+   if(!force&&!revealing&&Busy){
     deferredLayout=true;
     if(arranging==null)UpdateIndicators();
     return;
@@ -217,7 +238,7 @@ namespace Prism {
     var inner=new Grid{Width=65,Height=69};
     it.Art=art;
     if(!app&&Theme.Dark)art.Effect=shadow;
-    if(app||Theme.Dark)art.CacheMode=new BitmapCache(Math.Max(1,Platform.Dpi*sz));
+    if(cacheIcons&&(app||Theme.Dark))art.CacheMode=new BitmapCache(Math.Max(1,Platform.Dpi*sz));
     inner.Children.Add(art);
     if(it.Key=="@overview"&&extraApps>0){
      var more=UI.T("+"+Math.Min(99,extraApps),11,Theme.B(Theme.Accent),true);
@@ -249,7 +270,7 @@ namespace Prism {
    }
    net=null;hour=day=null;
    if(Theme.DockStatus)AddStatus(pos);
-   InstallFace(78*sz);UpdateIndicators();x=Math.Max(26,target);travel.X=x-26;face.SetTime(.54,-1);
+   InstallFace(78*sz,revealing);UpdateIndicators();x=Math.Max(26,target);travel.X=x-26;face.SetTime(.54,-1);
   }
   bool Match(Entry it,TaskItem task)=>task!=null&&(it.Pin!=null?it.Pin.Matches(task):task.Key==it.Key);
   List<TaskItem> Windows(Entry it)=>host.Tasks.Where(t=>Match(it,t)).ToList();

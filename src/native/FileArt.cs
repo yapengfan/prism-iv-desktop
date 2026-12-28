@@ -14,8 +14,8 @@ namespace Prism
 {
     internal static class FileArt
     {
-        // The drawing cache is keyed by visual role, never by file name. Listing
-        // a folder does not open files, decode previews or consult the shell.
+        // This vector cache is keyed by visual role only. The browser can
+        // replace placeholders asynchronously without changing the layout.
         static readonly Dictionary<string,DrawingImage> cache = new Dictionary<string,DrawingImage>();
         static int palette = -1;
         static string Kind(string path, bool directory)
@@ -46,6 +46,10 @@ namespace Prism
         }
         public static FrameworkElement Icon(string path, bool directory, double size) =>
             Glyph(Kind(path,directory),size);
+        internal static bool Placeholder(string path){
+            var kind=Kind(path,false);
+            return kind=="page"||kind=="link"||kind=="app";
+        }
 
         internal static DrawingImage Symbol(string path,bool directory,double size)=>Drawing(Kind(path,directory),size);
         static Image Glyph(string kind,double size)=>

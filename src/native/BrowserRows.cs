@@ -18,6 +18,15 @@ namespace Prism {
   }
   readonly Stack<FileCell> recycleRows=new Stack<FileCell>();
   readonly Stack<FileCell> recycleFolders=new Stack<FileCell>();
+  readonly FileIcons fileIcons=new FileIcons();
+  Image EntryIcon(Entry row,double size){
+   var image=(Image)FileArt.Icon(row.Location,row.Folder,size);
+   BindIcon(image,row);
+   return image;
+  }
+  void BindIcon(Image image,Entry row){
+   fileIcons.Bind(image,row.FromDisk&&!row.Folder?row.Location:null,row.Modified.Ticks,row.Bytes);
+  }
   bool Recyclable(Entry item)=>DirectoryView&&item.Source==null&&!Cascading;
   void PaintRows()=>SyncRows(false);
   void SyncRows(bool changed){
@@ -74,6 +83,7 @@ namespace Prism {
    if(cell.Length!=null)cell.Length.Text=row.Folder?"—":Bytes(row.Bytes);
    if(cell.Kind!=null)cell.Kind.Text=row.Kind;
    cell.Symbol.Source=FileArt.Symbol(row.Location,row.Folder,cell.Symbol.Width);
+   BindIcon(cell.Symbol,row);
    Highlight(cell);
   }
   Button EntryButton(Entry f,int index){
@@ -86,7 +96,7 @@ namespace Prism {
    Grid row;
    if(tab.Tiles){
     row=f.Source!=null?Rows(TileIconSize+15,22,19):Rows(TileIconSize+18,28);
-    b.Symbol=(Image)FileArt.Icon(f.Location,f.Folder,TileIconSize);
+    b.Symbol=EntryIcon(f,TileIconSize);
     At(row,UI.Gap(b.Symbol,0,6));
     var title=Label(f.Name,14);title.TextAlignment=TextAlignment.Center;
     if(Recyclable(f))b.Title=title;
@@ -95,7 +105,7 @@ namespace Prism {
     row=ColumnRow(f,ListIconSize);
    }else{
     row=DetailsGrid();
-    b.Symbol=(Image)FileArt.Icon(f.Location,f.Folder,ListIconSize);
+    b.Symbol=EntryIcon(f,ListIconSize);
     At(row,b.Symbol);
     if(f.Source==null){
      var title=Label(f.Name,14);

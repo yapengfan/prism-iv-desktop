@@ -104,6 +104,7 @@ namespace Prism {
    Advance();
   }
   internal void ApplyBudget(bool hold){
+   hold|=graphics.Mode!=GraphicsMode.Normal;
    if(Theme.Quiet==hold)return;
    Theme.Quiet=hold;
    System.Windows.Automation.AutomationProperties.SetItemStatus(Dock,hold?"忙时静止":"");
@@ -138,8 +139,8 @@ namespace Prism {
   void Tray(){
    trayMenu=new Forms.ContextMenuStrip{ShowImageMargin=false};
    void add(string title,Action a){trayMenu.Items.Add(title,null,(s,e)=>a());}
-   add("桌面预设",()=>{if(paused)Pause();OpenBoard(Board.PresetsTab);});
-   add("任务栏模式",()=>{if(paused)Pause();OpenBoard(4);});add("窗口总览",()=>Overview());add("系统入口",()=>OpenBoard(1));add("材质与外观",()=>OpenBoard(2));add("系统联动",()=>OpenBoard(3));add("文件资源管理器",()=>Launch("explorer"));
+   add("桌面预设",()=>{if(paused)Pause();if(!paused)OpenBoard(Board.PresetsTab);});
+   add("任务栏模式",Resume);add("窗口总览",()=>Overview());add("系统入口",()=>OpenBoard(1));add("材质与外观",()=>OpenBoard(2));add("系统联动",()=>OpenBoard(3));add("文件资源管理器",()=>Launch("explorer"));
    trayMenu.Items.Add(new Forms.ToolStripSeparator());
    pauseItem=(Forms.ToolStripMenuItem)trayMenu.Items.Add("暂时隐藏 Prism",null,(s,e)=>Pause());
    add("恢复 Windows…",OpenRecovery);
@@ -162,13 +163,20 @@ namespace Prism {
    if(session==null||session.CanPark)pulse.Stop();
   }
   public void Pause(){
+   if(paused&&!CanResumeGraphics())return;
    paused=!paused;downloads.Clear();
    RefreshShortcut();
    if(pauseItem!=null)pauseItem.Text=paused?"恢复 Prism":"暂时隐藏 Prism";
-   if(paused){inputs.Release();edges?.Reset();Funnel.Finish();mission?.Close();session?.Set(false);board?.Close();HideBars();ParkPolling();Message("浮栏已隐藏。单击托盘中的 Prism 图标即可恢复。");}
+   if(paused){
+    session?.Set(false);
+    inputs.Release();edges?.Reset();Funnel.Finish();mission?.Close();board?.Close();HideBars();ParkPolling();
+    Message(graphics.Mode==GraphicsMode.Parked?
+      "Prism 图形资源占用偏高，已暂停 Dock，切回 Windows 任务栏。稍后可从托盘恢复。":
+      "浮栏已隐藏。单击托盘中的 Prism 图标即可恢复。");
+   }
    else{ResumePolling();session?.Set(Theme.ReplaceBar);Reveal();Tick();}
   }
-  public void Resume(){if(paused)Pause();Reveal();OpenBoard(4);}
+  public void Resume(){if(paused)Pause();if(paused)return;Reveal();OpenBoard(4);}
   public void OpenRecovery(){
    if(presets!=null){presets.Activate();return;}
    if(smoke||exiting)return;
@@ -502,6 +510,7 @@ namespace Prism {
   void Tick(){
    if(exiting)return;
    long now=watch.ElapsedMilliseconds;
+   CheckGraphics(now);
    bool was=Replaced;session?.Poll();
    if(!smoke&&Theme.WinE&&(now>=nextShortcutCheck||session?.Dormant==true&&filesShortcut!=null)){
      var before=filesShortcut;

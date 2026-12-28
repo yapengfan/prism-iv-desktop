@@ -183,7 +183,7 @@ namespace Prism
             return shape;
         }
 
-        static BitmapSource Crop(BitmapSource src)
+        static BitmapSource Crop(BitmapSource src,bool fileView=false)
         {
             if(src==null)return null;
             int w=src.PixelWidth,h=src.PixelHeight;
@@ -201,13 +201,13 @@ namespace Prism
             y0=Math.Max(0,y0-1);y1=Math.Min(h-1,y1+1);
             var result=new CroppedBitmap(src,new Int32Rect(x0,y0,x1-x0+1,y1-y0+1));
             result.Freeze();
-            shapes.Add(result,Inspect(bytes,w,x0,y0,x1,y1));
+            if(!fileView)shapes.Add(result,Inspect(bytes,w,x0,y0,x1,y1));
             return result;
         }
 
         // Reject UNC, device, relative, mapped and removable paths before
         // following a local link. Never resolve, repair, save or launch it.
-        static bool Local(string path)
+        internal static bool Local(string path)
         {
             if(string.IsNullOrEmpty(path) || path.Length<4 || path[1]!=':' || path[2]!='\\' ||
                !char.IsLetter(path[0]) || path.IndexOf(':',2)>=0)return false;
@@ -275,7 +275,12 @@ namespace Prism
                 var packaged=ShellImage(@"shell:AppsFolder\"+work.Id);
                 if(packaged!=null)return packaged;
             }
-            string path=work.Shortcut??ProcessFile(work.Pid);
+            return ReadLocal(work.Shortcut??ProcessFile(work.Pid));
+        }
+        // The file window has its own bounded queue. Only share extraction,
+        // never the Dock's queue, request cache or rounded icon plate.
+        internal static BitmapSource ReadLocal(string path,bool fileView=false)
+        {
             if(!Local(path))return null;
             if(path.EndsWith(".lnk",StringComparison.OrdinalIgnoreCase))
             {
@@ -289,7 +294,7 @@ namespace Prism
                         string icon=Environment.ExpandEnvironmentVariables(buf.ToString().Trim('"'));
                         if(Local(icon))
                         {
-                            var image=Extract(icon,index);
+                            var image=Extract(icon,index,fileView);
                             if(image!=null)return image;
                         }
                     }
@@ -300,14 +305,30 @@ namespace Prism
                 finally {Marshal.ReleaseComObject(link);}
             }
             if(!Local(path) || !path.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))return null;
-            return Extract(path,0)??ShellImage(path);
+            return Extract(path,0,fileView)??ShellImage(path);
         }
-        static BitmapSource Extract(string path,int index)
+        internal static BitmapSource IconResource(string path,int index)=>
+            Local(path)?Extract(path,index,true):null;
+        static BitmapSource Extract(string path,int index,bool fileView=false)
         {
             string ext=Path.GetExtension(path).ToLowerInvariant();
             if(ext!=".exe" && ext!=".ico" && ext!=".dll" && ext!=".icl")return null;
-            if(PrivateExtractIconsW(path,index,128,128,out var h,IntPtr.Zero,1,0)!=1 || h==IntPtr.Zero)return null;
-            try{return Crop(Imaging.CreateBitmapSourceFromHIcon(h,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions()));}
+            // A partially written game ICO can have a complete small frame
+            // even when its high-resolution directory entry runs past EOF.
+            for(int size=128;size>=32;size/=2)
+            {
+                if(PrivateExtractIconsW(path,index,size,size,out var h,IntPtr.Zero,1,0)==1 && h!=IntPtr.Zero)
+                {
+                    var image=TakeIcon(h,fileView);
+                    if(image!=null)return image;
+                }
+                if(!fileView||ext!=".ico")break;
+            }
+            return null;
+        }
+        internal static BitmapSource TakeIcon(IntPtr h,bool fileView)
+        {
+            try{return Crop(Imaging.CreateBitmapSourceFromHIcon(h,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions()),fileView);}
             finally{DestroyIcon(h);}
         }
         static BitmapSource ShellImage(string path)

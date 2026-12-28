@@ -57,7 +57,7 @@ namespace Prism
             var body=new Border{CornerRadius=new CornerRadius(Math.Min(9,Theme.Radius)),
                 Background=Theme.B(Theme.Dark?Colors.Black:Colors.White,.22),Padding=new Thickness(12)};
             At(panel,body,0,1);
-            var info=UI.Col(FileArt.Icon(entry.Location,entry.Folder,74),
+            var info=UI.Col(EntryIcon(entry,74),
                 UI.Gap(Label(entry.Folder?"文件夹":entry.Kind??"文件",14,true),0,16));
             info.HorizontalAlignment=HorizontalAlignment.Center;info.VerticalAlignment=VerticalAlignment.Center;
             ((TextBlock)info.Children[1]).TextAlignment=TextAlignment.Center;body.Child=info;
@@ -119,13 +119,13 @@ namespace Prism
                     var children=await Task.Run(()=>new DirectoryInfo(entry.Location).EnumerateFileSystemInfos()
                        .Where(i=>{token.ThrowIfCancellationRequested();
                            return (i.Attributes&FileAttributes.System)==0&&(show||(i.Attributes&FileAttributes.Hidden)==0);})
-                       .Take(81).Select(i=>new Entry{Name=i.Name,Location=i.FullName,Folder=i is DirectoryInfo}).ToArray(),token);
+                       .Take(81).Select(i=>DiskEntry(i,i is DirectoryInfo,DateTime.Today)).ToArray(),token);
                     if(ended||preview!=shade||token.IsCancellationRequested)return;
                     meta.Text=(children.Length>80?"前 80 项":children.Length+" 项")+"    "+entry.Detail;
                     var rows=UI.Col();
                     foreach(var child in children.Take(80).OrderByDescending(c=>c.Folder).ThenBy(c=>c.Name)){
                         var row=Columns(35,-1);row.Height=34;
-                        At(row,FileArt.Icon(child.Location,child.Folder,20));At(row,Label(child.Name,14),1);
+                        At(row,EntryIcon(child,20));At(row,Label(child.Name,14),1);
                         rows.Children.Add(row);
                     }
                     if(children.Length==0)body.Child=CenterNote("此文件夹为空");

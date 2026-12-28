@@ -16,7 +16,7 @@
 需要完整的 Windows 桌面环境。本项目使用 Windows 的 .NET Framework 运行时引用、WPF、Windows Runtime 和系统 SDK。编译脚本从标准安装目录中选择最高版本的 x64 SDK。建议在本地可写的短路径中解压或检出标签。
 
 ```powershell
-git clone --branch v2.3.1 --depth 1 https://github.com/yapengfan/prism-iv-desktop.git
+git clone --branch v2.3.2 --depth 1 https://github.com/yapengfan/prism-iv-desktop.git
 Set-Location .\prism-iv-desktop
 .\build.ps1
 .\src\native\bin\Prism.exe --preview
@@ -67,7 +67,7 @@ try {
 
 ## 可选的发行签名
 
-**GitHub 上的 2.3.1 便携包未签名。** 默认构建不接触证书。发行维护者如已有当前用户证书库中的可信代码签名证书，可用下面的命令构建另行签名的副本。两个变量分别代表证书指纹和维护者信任的 HTTPS 时间戳服务。签名会向该服务申请时间戳。
+**GitHub 上的 2.3.2 便携包未签名。** 默认构建不接触证书。发行维护者如已有当前用户证书库中的可信代码签名证书，可用下面的命令构建另行签名的副本。两个变量分别代表证书指纹和维护者信任的 HTTPS 时间戳服务。签名会向该服务申请时间戳。
 
 ```powershell
 .\build.ps1 -Test -Package -SigningThumbprint $thumbprint -TimestampServer $timestampServer

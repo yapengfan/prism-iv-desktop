@@ -79,7 +79,7 @@ namespace Prism {
   }
   Grid ColumnRow(Entry f,double size){
    var row=Columns(size+10,-1,20);
-   At(row,FileArt.Icon(f.Location,f.Folder,size));
+   At(row,EntryIcon(f,size));
    At(row,Label(f.Name,14),1);
    if(f.Folder)At(row,UI.Icon("right",13,Theme.Muted),2);
    return row;
@@ -179,7 +179,7 @@ namespace Prism {
   }
   async void Detail(Entry entry,CancellationToken token){
    var card=Rows(-1,34,27,48);
-   var art=new Border{Padding=new Thickness(13),Child=FileArt.Icon(entry.Location,false,68)};
+   var art=new Border{Padding=new Thickness(13),Child=EntryIcon(entry,68)};
    At(card,art);At(card,UI.Gap(Label(entry.Name,14,false,true),12,0,10),0,1);
    At(card,UI.Gap(Label(Bytes(entry.Bytes)+"    "+entry.Detail,12,true),12,0,8),0,2);
    At(card,UI.Label("快速预览    空格",PreviewSelection,152,32),0,3);

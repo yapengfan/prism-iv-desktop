@@ -1,7 +1,7 @@
-Prism IV Desktop  2.3.1
+Prism IV Desktop  2.3.2
 Windows 11 x64   ·   中文界面   ·   免安装
 
-2.3.1 修复了流光绘制等待过久时 Dock 和文件窗口一起失去响应的问题。升级前请等待文件操作完成，并从控制中心正常退出旧版。
+2.3.2 在文件窗口用本地图标替换程序和快捷方式等通用占位图。Dock 收起时会合并窗口变化。图形资源持续紧张时会暂停 Dock 并交还 Windows 任务栏，保留文件窗口。资源回落后单击 Prism 托盘图标恢复。升级前请等待文件操作完成，并从控制中心正常退出旧版。
 
 使用前请留意
 本版针对 Windows 11 x64，已在 25H2 单屏环境测试。Dock 仅位于主屏。
@@ -10,7 +10,7 @@ Windows 11 x64   ·   中文界面   ·   免安装
 
 首次使用
 
-1. 请从 GitHub 的 v2.3.1 发布页获取便携版。此版本未做 Authenticode 签名。
+1. 请从 GitHub 的 v2.3.2 发布页获取便携版。此版本未做 Authenticode 签名。
    用 PowerShell 的 Get-FileHash 命令核对 ZIP 的 SHA-256 与发布页一致。
    如果来源不明、校验失败或你不信任发布者，请勿运行。
 2. 将整个文件夹解压到自己账户下可写的本地固定磁盘目录。
@@ -55,9 +55,9 @@ Windows 11 x64   ·   中文界面   ·   免安装
 设置、应用位置和恢复数据保存在程序目录。不要公开分享这个目录或备份。
 已知边界、构建方式、问题反馈和对应源码见下方链接。
 
-https://github.com/yapengfan/prism-iv-desktop/tree/v2.3.1
-https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.1
-https://github.com/yapengfan/prism-iv-desktop/blob/v2.3.1/docs/COMPATIBILITY.md
+https://github.com/yapengfan/prism-iv-desktop/tree/v2.3.2
+https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.2
+https://github.com/yapengfan/prism-iv-desktop/blob/v2.3.2/docs/COMPATIBILITY.md
 https://github.com/yapengfan/prism-iv-desktop/issues
 
 Copyright (c) 2026 yapengfan and Prism IV Desktop contributors

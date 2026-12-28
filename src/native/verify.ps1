@@ -46,6 +46,8 @@ try{
     Invoke-PrismPrivate SetupTest setup
     Invoke-PrismPrivate LoginPanelTest login-panel
     Invoke-PrismPrivate IdlePollTest idle-poll
+    Invoke-PrismPrivate DockPressureTest dock-pressure
+    Invoke-PrismPrivate FileIconsTest file-icons
     Invoke-PrismPrivate BrowserPerfTest browser-perf
     Invoke-PrismPrivate SortGestureTest sort-gesture
     Invoke-PrismPrivate WatchPerfTest watch-perf

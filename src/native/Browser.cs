@@ -168,7 +168,7 @@ namespace Prism
                     if(status!=null)status.Text="文件操作进行中，请完成后再关闭窗口";
                 }
             };
-            Closed+=(s,e)=>{EndPointer(false);ended=true;progressPulse.Stop();StopWatch();CancelSearch();filterDelay.Stop();resizeDelay.Stop();CancelLoad();CancelColumns();DismissPreview();};
+            Closed+=(s,e)=>{EndPointer(false);ended=true;fileIcons.Dispose();progressPulse.Stop();StopWatch();CancelSearch();filterDelay.Stop();resizeDelay.Stop();CancelLoad();CancelColumns();DismissPreview();};
             PreviewMouseDown+=(s,e)=>{
                 if(preview!=null)return;
                 if(e.ChangedButton==MouseButton.XButton1){GoBack();e.Handled=true;}

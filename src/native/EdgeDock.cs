@@ -85,7 +85,7 @@ namespace Prism {
    proximity.Interval=TimeSpan.FromMilliseconds(35);
    proximity.Start();Pose();ScanEdge();
   }
-  void InstallFace(double glassHeight){
+  void InstallFace(double glassHeight,bool revealing){
    var surface=new Viewbox{Child=deck,Stretch=Stretch.Fill};
    if(!Theme.Edge){
     edge.Reset();rise=null;glint=null;raised=sliding=false;openness=0;
@@ -104,7 +104,10 @@ namespace Prism {
    line.GradientStops.Add(new GradientStop(Colors.Transparent,1));line.Freeze();
    glint=new Border{Height=1.6,Width=Math.Min(328,Width*.72),Margin=new Thickness(0,1.5,0,0),
       Background=line,VerticalAlignment=VerticalAlignment.Top,IsHitTestVisible=false};
-   film.Children.Add(glint);clip.Children.Add(film);Content=clip;Place();EdgeVisibility();
+   film.Children.Add(glint);clip.Children.Add(film);Content=clip;Place();
+   // A reveal can start inside ScanEdge or a file drag. Keep its dwell,
+   // probe and spring target intact and don't enter the sensor recursively.
+   if(revealing)Pose();else EdgeVisibility();
   }
   void PassEdge(bool value){
    if(new System.Windows.Interop.WindowInteropHelper(this).Handle==IntPtr.Zero)return;
@@ -141,6 +144,7 @@ namespace Prism {
   }
   internal void SlideTo(bool up){
    if(rise==null||raised==up)return;
+   if(up)PrepareReveal();
    AdvanceSlide();raised=up;startLift=openness;startSlide=edgeClock.ElapsedMilliseconds;
    if(!up)Dismiss();
    bool animate=Theme.Animate;
