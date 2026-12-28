@@ -61,16 +61,11 @@ namespace Prism {
    Rule(81);
 
    Heading(103,"files","文件管理器");
-   bool assigned=host.DefaultFiles,partial=!assigned&&host.SomeFileLinks;
-   string note=assigned?"此电脑和文件夹由 Prism 打开。可单独切换 Win+E。":
-     partial?"部分入口已关联，请先恢复默认再设置。":"可让 Prism 打开此电脑和文件夹。设为默认后可选 Win+E。";
+   bool legacy=host.LegacyFiles;
+   string note=legacy?"检测到此副本的旧版文件夹关联。":"Prism 文件独立运行。双击文件夹和 Win+E 沿用系统设置。";
    Put(UI.T(note,13,Theme.Muted),49,139);
-   if(assigned){
-    var shortcut=Action("GuideShortcut",Theme.WinE?"Win+E  开":"Win+E  关",host.ToggleShortcut,472,111,108,Theme.WinE);
-    shortcut.ToolTip="仅在 Prism 运行并设为默认时接管 Win+E。";
-   }
-   Action("GuideFiles",assigned||partial?"恢复 Windows 默认":"设为默认文件管理器",
-     ()=>host.SetFiles(!assigned&&!partial),594,111,180);
+   if(legacy)Action("RestoreLegacyFiles","恢复系统入口",host.RestoreFiles,445,111,150);
+   Action("GuideFiles","打开 Prism 文件",host.Files,610,111,164);
    Rule(181);
 
    Heading(201,"power","登录启动");

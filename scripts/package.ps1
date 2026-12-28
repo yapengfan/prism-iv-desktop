@@ -3,7 +3,7 @@
 # screenshots, backups and any optional tools in a developer's working tree.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$version = '2.3.3'
+$version = '2.3.4'
 $folder = "Prism-IV-Desktop-v$version"
 $out = Join-Path $root 'artifacts'
 [void][IO.Directory]::CreateDirectory($out)
@@ -16,7 +16,7 @@ $files = [ordered]@{
     'LICENSE' = 'LICENSE'
 }
 $exe = Get-Item -LiteralPath (Join-Path $root $files['Prism.exe'])
-if ($exe.VersionInfo.ProductVersion -ne $version -or $exe.VersionInfo.FileVersion -ne '2.3.3.0') {
+if ($exe.VersionInfo.ProductVersion -ne $version -or $exe.VersionInfo.FileVersion -ne '2.3.4.0') {
     throw "Unexpected executable version $($exe.VersionInfo.ProductVersion)"
 }
 $zip = Join-Path $out "$folder-win-x64.zip"

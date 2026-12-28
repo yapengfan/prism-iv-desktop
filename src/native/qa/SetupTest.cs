@@ -153,7 +153,7 @@ namespace Prism {
    Check(!new DesktopPreset(PresetMode.Light).Save(false)&&!File.Exists(Theme.SettingsPath),"do not inherit orphaned external settings");
    File.Delete(config);
    foreach(var mode in new[]{PresetMode.Light,PresetMode.Recommended,PresetMode.Complete}){
-    Theme.Configured=false;Theme.WinE=true;
+    Theme.Configured=false;
     var sheet=new FirstRun();sheet.Show();
     if(mode!=PresetMode.Recommended)Pick(sheet,mode);
     Click(sheet,"ApplyPreset");
@@ -161,7 +161,7 @@ namespace Prism {
     bool dock=mode!=PresetMode.Light;
     Theme.Configured=false;Theme.ReplaceBar=!dock;Theme.Motion=!dock;Theme.Load();
     Check(sheet.Accepted&&sheet.Choice.Mode==mode&&Theme.Configured&&Theme.ReplaceBar==dock&&Theme.OuterEdges==(dock?1:0)&&
-      !Theme.WinE&&Theme.DesktopOutline==dock&&Theme.Motion==dock&&Theme.FunnelEnabled==dock&&Theme.Avoid==3&&
+      Theme.DesktopOutline==dock&&Theme.Motion==dock&&Theme.FunnelEnabled==dock&&Theme.Avoid==3&&
       Theme.Frost==(dock?4:2)&&!link.Enabled&&Directory.GetFiles(dir).Length==1,"explicit "+mode+" only saves local preferences");
     if(dock){
      var expected=new[]{"palette=2","dark=1","radius=10","frost=4","blenddock=1","motion=1","funnel=1","filesize=100",
@@ -179,15 +179,15 @@ namespace Prism {
    Check(Theme.Index==6&&!Theme.Dark&&Theme.Radius==32&&!Theme.ReplaceBar&&File.ReadAllText(Theme.SettingsPath)==older,
          "cancel reapply keeps old appearance and file intact");
    using(File.Open(Theme.SettingsPath,FileMode.Open,FileAccess.Read,FileShare.Read)){
-    Check(!new DesktopPreset().Save(true)&&Theme.Index==6&&Theme.Radius==32&&Theme.Configured&&!Theme.ReplaceBar&&Theme.WinE,
+    Check(!new DesktopPreset().Save(true)&&Theme.Index==6&&Theme.Radius==32&&Theme.Configured&&!Theme.ReplaceBar,
       "locked settings roll back appearance");
    }
    var custom=new FirstRun(existing:true);custom.Show();Click(custom,"NextPalette");Click(custom,"SwitchTone");
    Pick(custom,PresetMode.Complete);Click(custom,"ApplyPreset");Theme.Load();
-   Check(custom.Accepted&&Theme.Index==3&&!Theme.Dark&&Theme.WinE&&!Theme.LoginQuiet&&Theme.LoginDelay==30,
-         "reapply preserves chosen tone, file shortcut and startup settings");
+   Check(custom.Accepted&&Theme.Index==3&&!Theme.Dark&&!Theme.LoginQuiet&&Theme.LoginDelay==30,
+         "reapply preserves chosen tone and startup settings");
    File.Delete(Theme.SettingsPath);
-   Theme.WinE=false;Theme.CanSave=false;Theme.LoginDelay=5;Theme.LoginQuiet=true;new DesktopPreset().Apply();
+   Theme.CanSave=false;Theme.LoginDelay=5;Theme.LoginQuiet=true;new DesktopPreset().Apply();
    var host=new Host(true,dir);
    var guide=new Board(host);guide.ShowTab(Board.PresetsTab);guide.Show();Layout(guide);
    Render(guide,"Guide-dark");
@@ -196,13 +196,18 @@ namespace Prism {
      "complete guide has actual file, startup and sync controls with no opt-in");
    Click(guide,"GuideSync");Check(guide.Tab==3&&!host.Link.Configured,"guide opens optional native integration settings");
    Theme.Dark=false;guide.ShowTab(Board.PresetsTab);Layout(guide);Render(guide,"Guide-light");
+   guide.ShowTab(1);Layout(guide);Render(guide,"System-light");guide.ShowTab(Board.PresetsTab);
    guide.Width=490;guide.Height=340;Layout(guide);Render(guide,"Guide-compact",1.25);
+   Click(guide,"GuideFiles");
+   var files=Application.Current.Windows.OfType<Browser>().Single();
+   Check(files.IsVisible&&!host.Link.Configured,"guide opens Prism Files without activating integrations");
+   files.Close();
    guide.Close();
    Check(!Directory.EnumerateFileSystemEntries(dir).Any(),"guide browsing does not write");
    // Exercise the actual control-center command and modal return paths. Never
    // call Host.Start: no session, tray, hotkeys or window decoration are created.
    // All writes are confined to the disposable settings and data directory.
-   Theme.Configured=false;Theme.CanSave=true;Theme.WinE=false;
+   Theme.Configured=false;Theme.CanSave=true;
    Check(new DesktopPreset().Save(false),"prepare portable copy for reopening");
    var local=new Host(false,dir);
    local.OpenBoard(Board.PresetsTab);
@@ -236,18 +241,18 @@ namespace Prism {
    Reopen(PresetMode.Complete,true);
    Reopen(PresetMode.Recommended,true);
    Reopen(PresetMode.Light,true);
-   Check(!local.Replaced&&!local.Link.Configured&&!local.Dock.IsVisible&&!Theme.WinE&&Directory.GetFiles(dir).Length==1,
+   Check(!local.Replaced&&!local.Link.Configured&&!local.Dock.IsVisible&&Directory.GetFiles(dir).Length==1,
      "no live shell or integration during modal checks");
    center.Close();File.Delete(Theme.SettingsPath);Theme.CanSave=false;
    int[] attempts=new int[4];
    var pause=new TaskCompletionSource<bool>();
    var plan=new RecoveryPlan(null,
-    new RecoveryPlan.Step("desktop","任务栏与窗口","交还任务栏和窗口边缘，停用 Win+E",()=>{attempts[0]++;return pause.Task;}),
+    new RecoveryPlan.Step("desktop","任务栏与窗口","交还任务栏和窗口边缘",()=>{attempts[0]++;return pause.Task;}),
     new RecoveryPlan.Step("power","登录启动","移除此版本的登录启动项",()=>{
       if(++attempts[1]==1)throw new IOException("启动目录暂时不可用。");
       return Task.CompletedTask;
     }),
-    new RecoveryPlan.Step("files","文件夹入口","还原此副本接管的打开和浏览操作",()=>{attempts[2]++;return Task.CompletedTask;}),
+    new RecoveryPlan.Step("files","文件夹入口","移除此副本旧版的文件夹关联",()=>{attempts[2]++;return Task.CompletedTask;}),
     new RecoveryPlan.Step("layers","Windhawk","将覆盖此后对六个模组的更改",()=>{attempts[3]++;return Task.CompletedTask;}));
    int preserved=0;
    plan.External=true;plan.KeepInstead=()=>preserved++;

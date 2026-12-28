@@ -1,10 +1,10 @@
 # 安全与问题反馈
 
-当前受理范围为本仓库的 2.3.3。请先检查 [Releases](https://github.com/yapengfan/prism-iv-desktop/releases) 是否有新版本。
+当前受理范围为本仓库的 2.3.4。请先检查 [Releases](https://github.com/yapengfan/prism-iv-desktop/releases) 是否有新版本。
 
 ## 普通问题
 
-通过 [Issues](https://github.com/yapengfan/prism-iv-desktop/issues) 说明 Windows 版本、显示器与缩放、任务栏模式、是否启用文件夹接管及 Windhawk、触发步骤和预期结果。测试前请保存工作，使用可丢弃的示例。切勿上传可识别他人的截图、真实目录、快捷方式、备份、日志或内存转储。
+通过 [Issues](https://github.com/yapengfan/prism-iv-desktop/issues) 说明 Windows 版本、显示器与缩放、任务栏模式、是否从有文件夹关联的旧版升级、是否使用 Windhawk、触发步骤和预期结果。测试前请保存工作，使用可丢弃的示例。切勿上传可识别他人的截图、真实目录、快捷方式、备份、日志或内存转储。
 
 ## 安全问题
 

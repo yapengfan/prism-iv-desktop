@@ -7,7 +7,7 @@ namespace Prism {
  internal static class Theme {
     public static int Index=0, Radius=16, Frost=2, Scale=100, Avoid=0;
     public static bool Dark=true, Duo=false, Motion=true, DockStatus=true, PowerSave=true, ReplaceBar=true;
-    public static bool WinE=false,Adaptive=true,DesktopOutline=true;
+    public static bool Adaptive=true,DesktopOutline=true;
     // Only remember the last choices. Windows owns the enabled state.
     public static bool LoginQuiet=true;
     internal static bool Configured;
@@ -119,7 +119,7 @@ namespace Prism {
              case "palette":Use(v);break;case "dark":Dark=v==1;break;case "motion":Motion=v==1;break;
              case "funnel":FunnelEnabled=v==1;break;
              case "desktopoutline":DesktopOutline=v==1;break;
-             case "adaptive":Adaptive=v==1;break;case "wine":WinE=v==1;break;
+             case "adaptive":Adaptive=v==1;break;
              case "blenddock":BlendDock=v==1;break;
              case "filesize":FileSize=Math.Max(75,Math.Min(150,(int)Math.Round(v/25d)*25));break;
              case "dockicons":DockIconSize=Math.Max(80,Math.Min(125,v));break;
@@ -163,7 +163,7 @@ namespace Prism {
              int.TryParse(line.Substring(9),out int v)&&v>=75&&v<=150&&v%25==0)FileSize=v;
            WriteSettings(new[]{"publicsetup="+(Configured?230:0),"palette="+Index,"dark="+(Dark?1:0),"radius="+Radius,"frost="+Frost,"blenddock="+(BlendDock?1:0),
            "motion="+(Motion?1:0),"funnel="+(FunnelEnabled?1:0),"filesize="+FileSize,"dockicons="+DockIconSize,"outeredges="+OuterEdges,
-           "duo="+(Duo?1:0),"dockstatus="+(DockStatus?1:0),"size="+Scale,"dockmode="+(ReplaceBar?1:0),"avoid="+Avoid,"battery="+(PowerSave?1:0),"desktopoutline="+(DesktopOutline?1:0),"adaptive="+(Adaptive?1:0),"wine="+(WinE?1:0),
+           "duo="+(Duo?1:0),"dockstatus="+(DockStatus?1:0),"size="+Scale,"dockmode="+(ReplaceBar?1:0),"avoid="+Avoid,"battery="+(PowerSave?1:0),"desktopoutline="+(DesktopOutline?1:0),"adaptive="+(Adaptive?1:0),
            "loginquiet="+(LoginQuiet?1:0),"logindelay="+LoginDelay});
           }finally{if(held)gate.ReleaseMutex();}
          }

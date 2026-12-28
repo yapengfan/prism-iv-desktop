@@ -52,6 +52,10 @@ namespace Prism {
     rects.Add(r);
    }
    if(controls.Length<(b.Tab==Board.PresetsTab?18:36))throw new Exception("missing controls "+controls.Length);
+   var names=controls.Select(t=>AutomationProperties.GetName(t)).ToArray();
+   if(names.Any(n=>n.Contains("设为默认文件管理器")||n.StartsWith("Win+E"))||
+      (b.Tab==1&&(!names.Contains("Prism 文件")||!names.Contains("打开原生资源管理器"))))
+     throw new Exception("standalone and native file actions must stay separate");
    var labels=Walk(view).OfType<TextBlock>().Where(t=>new[]{"登录时自动启动","静默启动","延迟加载","5 秒"}.Contains(t.Text))
       .Select(t=>t.TransformToAncestor(view).Transform(new Point(0,t.ActualHeight*.5)).Y).ToArray();
    if(labels.Length!=4||labels.Max()-labels.Min()>1.5)throw new Exception("misaligned login labels");

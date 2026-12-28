@@ -169,7 +169,7 @@ namespace Prism {
    timer.Stop();
    if(backdrop==null||ink.Palette!=Choice.Ink.Palette||ink.Night!=Choice.Ink.Night)backdrop=Studio(Choice.Ink);
    ink=Choice.Ink;
-   Header("2.3.3",Choice.Radius);
+   Header("2.3.4",Choice.Radius);
    Text(preview?"预览桌面效果":reapply?"切换桌面预设":"选择桌面预设",36,67,26,ink.Text,true);
    Modes();PreviewStage();Palette();
    bool light=!Choice.Dock,full=Choice.Mode==PresetMode.Complete;
@@ -182,9 +182,9 @@ namespace Prism {
         "使用双色图标和漏斗动效，为桌面选中项描边，兼容窗口跟随圆角。",36,411,14,ink.Muted);
    Divider();
    string note=preview?"仅预览，不会更改设置。按 Esc 退出。":
-     reapply?(sync?"重设外观与 Dock，并同步已连接的面板。\n文件关联和登录项保持不变。":
-        "重设外观与 Dock，保留文件关联、登录项和联动设置。"):
-     "文件关联、Win+E、登录启动和系统联动需单独开启。";
+     reapply?(sync?"重设外观与 Dock，并同步已连接的面板。\n保留登录设置。":
+        "重设外观与 Dock，保留登录项和联动设置。"):
+     "文件管理器独立运行。登录启动和系统联动需单独开启。";
    status=Text(block??note,36,H-70,13,ink.Muted);
    status.Width=preview?485:417;status.MaxHeight=42;
    status.TextWrapping=TextWrapping.Wrap;

@@ -51,53 +51,64 @@ namespace Prism {
   static void CheckLifecycle(string dir,string exe,RegistryKey user,RegistryKey classes){
    Theme.SettingsPath=Path.Combine(dir,"Prism.ini");
    var startup=new LoginShortcut(Directory.CreateDirectory(Path.Combine(dir,"Startup")).FullName,exe,()=>false);
-   var folders=new FolderDefault.Binding(user,classes,exe);
+   var folders=new FolderDefault.Binding(user,exe);
    var link=new ShellLink(false,dir);
    Check(Theme.PublicFolder(Theme.SettingsPath)&&!Theme.Configured&&!folders.Owned&&
     startup.Read().Mode==LoginShortcut.State.Off&&!link.NeedsRecovery,"fresh portable copy with no Windhawk");
-   Check(new DesktopPreset().Save(false)&&!Theme.WinE&&Theme.Configured,"first-run consent");
+   Check(new DesktopPreset().Save(false)&&Theme.Configured,"first-run consent");
    var login=startup.Save(startup.Read(),new LoginPlan(10,true));
    Check(login.Plan.Arguments=="--login --delay=10 --silent","temporary login shortcut");
-   string failure=folders.Change(true);
-   Check(failure==null&&folders.Active&&folders.Owned,"private open/explore registration "+failure);
+   // Seed only the private test hive with the exact 2.3.3 registration.
+   void SeedLegacy(){
+    foreach(string v in new[]{"open","explore"})
+     using(var key=classes.CreateSubKey(@"Folder\shell\"+v+@"\command")){
+      key.SetValue("","\""+exe+"\" --folder \"%1\"");
+      key.SetValue("DelegateExecute","");
+     }
+   }
+   Directory.CreateDirectory(Path.Combine(dir,"Backup"));
+   File.WriteAllLines(Path.Combine(dir,@"Backup\FileManager.before.txt"),new[]{
+    exe,"HKCU Folder open/explore command and DelegateExecute were absent.","0","0","0","0","0","0"});
+   SeedLegacy();
+   Check(folders.Owned,"recognize previous registration");
    string backupFile=Path.Combine(dir,@"Backup\FileManager.before.txt");
    string backup=File.ReadAllText(backupFile);
-   Theme.WinE=true;Theme.LoginDelay=10;Theme.Radius=17;Theme.Save();
-   Theme.Configured=false;Theme.Radius=1;Theme.WinE=false;Theme.Load();
-   Check(Theme.Configured&&Theme.Radius==17&&Theme.WinE&&Theme.LoginDelay==10&&folders.Active&&
+   Theme.LoginDelay=10;Theme.Radius=17;Theme.Save();
+   Theme.Configured=false;Theme.Radius=1;Theme.Load();
+   Check(Theme.Configured&&Theme.Radius==17&&Theme.LoginDelay==10&&folders.Owned&&
     startup.Read().Same(login),"in-place preference and ownership reload");
-   Check(new DesktopPreset(PresetMode.Complete,8,false).Save(true)&&Theme.WinE&&startup.Read().Same(login)&&
-    folders.Active&&File.ReadAllText(backupFile)==backup,"preset change preserves integrations");
+   Check(new DesktopPreset(PresetMode.Complete,8,false).Save(true)&&startup.Read().Same(login)&&
+    folders.Owned&&File.ReadAllText(backupFile)==backup,"preset change preserves integrations");
 
    var calls=new int[4];
-   var plan=RecoveryPlan.Create(link,null,startup,()=>folders.Owned,()=>folders.Change(false));
+   var plan=RecoveryPlan.Create(link,null,startup,()=>folders.Owned,()=>folders.RestoreLegacy());
    int Recover()=>plan.Execute((i,state,error)=>{if(state=="正在处理")calls[i]++;}).GetAwaiter().GetResult();
    using(File.Open(Theme.SettingsPath,FileMode.Open,FileAccess.Read,FileShare.Read)){
     Check(Recover()==1&&!Theme.CanSave&&!File.Exists(startup.Entry)&&!folders.Owned&&
      classes.SubKeyCount==0,"locked preferences still restore the other integrations");
    }
    Check(Recover()==0&&Recover()==0&&calls.SequenceEqual(new[]{2,1,1,1}),"retry only failed step, repeat safely");
-   Theme.Configured=Theme.WinE=Theme.ReplaceBar=true;Theme.Load();
-   Check(!Theme.Configured&&!Theme.WinE&&!Theme.ReplaceBar&&Theme.OuterEdges==0&&!Theme.DesktopOutline&&
+   Theme.Configured=Theme.ReplaceBar=true;Theme.Load();
+   Check(!Theme.Configured&&!Theme.ReplaceBar&&Theme.OuterEdges==0&&!Theme.DesktopOutline&&
     Theme.Index==8&&!Theme.Dark&&File.ReadAllText(backupFile)==backup&&Theme.PublicFolder(Theme.SettingsPath),
     "restore requires new consent and retains chosen palette and backup");
 
    const string open=@"Folder\shell\open\command";
    const string browse=@"Folder\shell\explore\command";
-   Check(folders.Change(true)==null&&folders.Active,"reattach with same portable copy");
+   SeedLegacy();
    using(var key=classes.OpenSubKey(open,true))key.DeleteValue("DelegateExecute");
-   Check(!folders.Active&&folders.Owned&&folders.Change(false)==null&&classes.SubKeyCount==0,
+   Check(folders.Owned&&folders.RestoreLegacy()==null&&classes.SubKeyCount==0,
     "interrupted registration is recoverable");
-   Check(folders.Change(true)==null,"re-register after partial operation");
+   SeedLegacy();
    using(var key=classes.OpenSubKey(open,true))key.SetValue("DelegateExecute","another-handler");
-   Check(folders.Change(false)!=null&&folders.Owned,"changed handler is preserved and reported");
+   Check(folders.RestoreLegacy()!=null&&folders.Owned,"changed handler is preserved and reported");
    using(var key=classes.OpenSubKey(open,true)){
     Check((string)key.GetValue("DelegateExecute")=="another-handler","external handler untouched");
     key.SetValue("DelegateExecute","");
    }
-   Check(folders.Change(false)==null&&classes.SubKeyCount==0,"recovery works after conflict resolution");
+   Check(folders.RestoreLegacy()==null&&classes.SubKeyCount==0,"recovery works after conflict resolution");
    using(var key=classes.CreateSubKey(browse))key.SetValue("","another-file-manager");
-   Check(folders.Change(true)!=null&&!folders.Owned&&folders.Change(false)==null,"existing third-party file association wins");
+   Check(!folders.Owned&&folders.RestoreLegacy()==null,"existing third-party file association wins");
    using(var key=classes.OpenSubKey(browse))
     Check((string)key.GetValue("")=="another-file-manager"&&classes.OpenSubKey(open)==null,
       "no partial takeover of either folder verb");

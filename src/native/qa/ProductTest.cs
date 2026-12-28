@@ -101,7 +101,7 @@ namespace Prism {
    Assert(rows.Children.Count==1,"Filtering");
    search.Text=""; Assert(rows.Children.Count==5,"Reset");
    tab(1,"Board-system",1.5);
-   Assert(Walk((FrameworkElement)board.Content).OfType<Button>().Count()>=26,"System buttons");
+   Assert(Walk((FrameworkElement)board.Content).OfType<Button>().Count()>=25,"System buttons");
    tab(2,"Board-appearance",1.5);tab(3,"Board-link",1.5);tab(4,"Board-dock",1);
    Theme.Use(4);Theme.Duo=true;Theme.Scale=125;Theme.Radius=0;
    host.Apply(false);tab(1,"Board-silver");Theme.ReplaceBar=false;tab(4,"Board-windows");Theme.ReplaceBar=true;tab(2,"Board-pearls");
@@ -110,8 +110,8 @@ namespace Prism {
    try{
      Theme.OuterEdges=2;Theme.Save();Theme.Use(7);Theme.Scale=100;Theme.OuterEdges=0;Theme.Load();
      Assert(Theme.OuterEdges==2,"frame preference");
-     Theme.Avoid=3;Theme.ReplaceBar=true;Theme.WinE=true;Theme.Save();Theme.Avoid=0;Theme.WinE=false;Theme.Load();
-     Assert(Theme.WinE,"explicit Win+E opt-in");Theme.WinE=false;
+     Theme.Avoid=3;Theme.ReplaceBar=true;Theme.Save();Theme.Avoid=0;Theme.Load();
+     Assert(typeof(Theme).GetField("WinE")==null,"no global file shortcut");
      Assert(Theme.Edge,"edge preference");Theme.Avoid=2;
      Assert(Theme.Index==1&&Theme.Scale==75&&Theme.Radius==40,"Load");
      Theme.Use(3);Theme.FileSize=150;Theme.SaveFileSize();Theme.Load();

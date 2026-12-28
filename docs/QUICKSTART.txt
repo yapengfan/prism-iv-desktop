@@ -1,7 +1,7 @@
-Prism IV Desktop  2.3.3
+Prism IV Desktop  2.3.4
 Windows 11 x64   ·   中文界面   ·   免安装
 
-2.3.3 的文件窗口独立运行。列表和网格直接显示 Windows 提供的本地图片与视频缩略图。
+2.3.4 保留 Windows 文件夹入口。Prism 文件可通过 Dock 或命令行独立打开。
 升级前请等待文件操作完成，关闭文件窗口，再从托盘退出旧版。
 
 使用前请留意
@@ -11,7 +11,7 @@ Windows 11 x64   ·   中文界面   ·   免安装
 
 首次使用
 
-1. 请从 GitHub 的 v2.3.3 发布页获取便携版。此版本未做 Authenticode 签名。
+1. 请从 GitHub 的 v2.3.4 发布页获取便携版。此版本未做 Authenticode 签名。
    用 PowerShell 的 Get-FileHash 命令核对 ZIP 的 SHA-256 与发布页一致。
    如果来源不明、校验失败或你不信任发布者，请勿运行。
 2. 将整个文件夹解压到自己账户下可写的本地固定磁盘目录。
@@ -19,19 +19,19 @@ Windows 11 x64   ·   中文界面   ·   免安装
 3. 双击 Prism.exe，在三个预设之间切换，使用左右箭头按钮浏览 15 套配色。
    日月按钮切换明暗。按 Esc 取消。只想预览时可在解压目录运行 .\Prism.exe --preview
    桌面上已运行另一份 Prism 时，此版本也只提供预览。
-4. 选择预设后确认。首次使用时，文件关联、Win+E、登录启动和系统联动需单独开启。
+4. 选择预设后确认。登录启动和系统联动需单独开启。
 
 • 轻量模式保留 Windows 任务栏和窗口外沿，关闭装饰动效。
 • 默认选中「Prism 推荐」。黑曜缎面深色，Dock 90%，10 px 圆角，浓雾玻璃。
   Dock 替换主屏任务栏，窗口最大化时贴边隐藏。启用兼容窗口圆角和桌面选中描边。
-• 完整桌面沿用推荐外观，并打开文件管理器、登录启动、系统联动的设置引导。
+• 完整桌面沿用推荐外观，提供独立文件入口、登录启动和系统联动设置。
   这些设置都可以跳过。正常退出 Prism 会恢复原生任务栏。
 
 常用操作
 
 • 再次打开 Prism.exe，或单击托盘中的 Prism 图标，可进入控制中心。
 • 在「桌面预设」选择「切换预设」可重新选择。重新应用会重设外观和 Dock，
-  保留文件关联、登录项和已配置的联动。已开启的主题同步继续生效。
+  保留登录项和已配置的联动。已开启的主题同步继续生效。
 • 在「任务栏模式」切换 Dock / 原生任务栏。Dock 的上箭头打开原生托盘。
 • 在「材质与外观」调整主题、玻璃、图标、窗口外沿和贴边隐藏。
 • 无法获取缩略图时，文件窗口尝试显示系统关联图标。缩略图不套用主题效果。
@@ -39,7 +39,9 @@ Windows 11 x64   ·   中文界面   ·   免安装
   回落后单击托盘中的 Prism 图标尝试恢复 Dock。
 • 在「系统入口」可选登录时自动启动。首次打开该功能默认静默、延迟 5 秒。
   也可选择立即、10 秒或 30 秒。关闭开关可移除此目录的启动项。
-• 设为默认文件管理器和启用 Win+E 是两个选项。试用无需修改默认关联。
+• 在解压目录运行 .\Prism.exe --files-show 即可单独打开文件窗口。也可用 --folder "D:\示例" 指定目录。
+  双击文件夹、Win+E 和下载定位由系统处理。旧版 wine=1 和 --files-default 已停用。
+  在原目录启动桌面会尝试撤销本副本的旧版关联。仅恢复文件夹入口可用 .\Prism.exe --files-restore。
   在 Prism 文件窗口中执行移动、删除、清空回收站等操作会真实影响文件。
 • 在「系统联动」选择已安装的兼容 Windhawk 便携版目录，再单独确认同步。
   同步会备份、配置并启用六个模组，必要时启动 Windhawk。请在启用前阅读
@@ -47,7 +49,7 @@ Windows 11 x64   ·   中文界面   ·   免安装
 
 退出与卸载
 
-• 右键托盘图标，选「退出 Prism」。登录项、文件夹关联和模组配置会保留。
+• 右键托盘图标，选「退出 Prism」。登录项和模组配置会保留。
   已打开的文件窗口仍可使用。要完全退出，请等文件操作完成再关闭文件窗口。
 • 如要卸载，先使用「恢复 Windows…」或在原目录运行 .\Prism.exe --restore
   核对计划后选「恢复并退出」。已联动时可保留当前效果，或覆盖之后的改动并
@@ -60,9 +62,9 @@ Windows 11 x64   ·   中文界面   ·   免安装
 设置、应用位置和恢复数据保存在程序目录。不要公开分享这个目录或备份。
 已知边界、构建方式、问题反馈和对应源码见下方链接。
 
-https://github.com/yapengfan/prism-iv-desktop/tree/v2.3.3
-https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.3
-https://github.com/yapengfan/prism-iv-desktop/blob/v2.3.3/docs/COMPATIBILITY.md
+https://github.com/yapengfan/prism-iv-desktop/tree/v2.3.4
+https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.4
+https://github.com/yapengfan/prism-iv-desktop/blob/v2.3.4/docs/COMPATIBILITY.md
 https://github.com/yapengfan/prism-iv-desktop/issues
 
 Copyright (c) 2026 yapengfan and Prism IV Desktop contributors

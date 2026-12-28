@@ -25,7 +25,7 @@ namespace Prism {
   readonly HashSet<int> done=new HashSet<int>();
   internal RecoveryPlan(Action before,params Step[] steps){Before=before;Steps=steps;}
   internal static RecoveryPlan ForUser(ShellLink link,Action pause){
-   return Create(link,pause,LoginShortcut.Current(),()=>FolderDefault.Current.Owned,()=>FolderDefault.Change(false));
+   return Create(link,pause,LoginShortcut.Current(),()=>FolderDefault.Current.Owned,()=>FolderDefault.RestoreLegacy());
   }
   internal static RecoveryPlan Create(ShellLink link,Action pause,LoginShortcut startup,
       Func<bool> ownsFolders,Func<string> restoreFolders){
@@ -35,8 +35,8 @@ namespace Prism {
    try{folders=ownsFolders();}catch{folders=null;}
    bool external=link.NeedsRecovery;
    var result=new RecoveryPlan(pause,
-     new Step("desktop","任务栏与窗口","交还任务栏和窗口边缘，停用 Win+E",()=>{
-      Theme.ReplaceBar=false;Theme.WinE=false;Theme.DesktopOutline=false;
+     new Step("desktop","任务栏与窗口","交还任务栏和窗口边缘",()=>{
+      Theme.ReplaceBar=false;Theme.DesktopOutline=false;
       Theme.OuterEdges=0;Theme.Configured=false;
       if(File.Exists(Theme.SettingsPath)){
        Theme.CanSave=true;Theme.Save();
@@ -49,7 +49,7 @@ namespace Prism {
        old.Mode==LoginShortcut.State.Unavailable?"启动目录不可用，将再次检查":"此版本未设置登录启动",()=>{
       startup.RemoveOwned(old);return Task.CompletedTask;
      }),
-     new Step("files","文件夹入口",folders==null?"无法读取文件夹入口，将再次检查":folders.Value?"还原此副本接管的打开和浏览操作":"此副本未接管文件夹",()=>{
+     new Step("files","文件夹入口",folders==null?"无法读取文件夹入口，将再次检查":folders.Value?"移除此副本旧版的文件夹关联":"没有旧版文件夹关联",()=>{
       if(folders==true){
        var message=restoreFolders();
        if(message!=null)throw new IOException(message);

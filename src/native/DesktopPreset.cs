@@ -37,9 +37,8 @@ namespace Prism {
    bool dark=Theme.Dark,duo=Theme.Duo,status=Theme.DockStatus,blend=Theme.BlendDock,
         dock=Theme.ReplaceBar,outline=Theme.DesktopOutline,motion=Theme.Motion,
         funnel=Theme.FunnelEnabled,power=Theme.PowerSave,adaptive=Theme.Adaptive,
-        shortcut=Theme.WinE,writable=Theme.CanSave;
+        writable=Theme.CanSave;
    Apply();
-   if(!reapply)Theme.WinE=false;
    Theme.Configured=true;Theme.CanSave=true;Theme.SavePreset();
    if(Theme.CanSave)return true;
    Theme.Use(index);Theme.Dark=dark;Theme.Radius=radius;Theme.Frost=frost;Theme.Duo=duo;
@@ -47,7 +46,7 @@ namespace Prism {
    Theme.DockStatus=status;Theme.BlendDock=blend;Theme.Avoid=avoid;
    Theme.ReplaceBar=dock;Theme.OuterEdges=edges;Theme.DesktopOutline=outline;
    Theme.Motion=motion;Theme.FunnelEnabled=funnel;
-   Theme.PowerSave=power;Theme.Adaptive=adaptive;Theme.WinE=shortcut;
+   Theme.PowerSave=power;Theme.Adaptive=adaptive;
    Theme.Configured=reapply;Theme.CanSave=writable;
    return false;
   }

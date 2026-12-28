@@ -190,7 +190,7 @@ namespace Prism
         // Test the unpacked executable, including its real entry point, with no
         // running shell or live associations. Only this desktop's test children
         // can be closed. The folder and selected item belong to this package.
-        internal static int TestFiles(string file)
+        internal static int TestFiles(string file,string first="--folder ThisPC")
         {
             string name="PrismQA"+Guid.NewGuid().ToString("N");
             string dir=Path.GetDirectoryName(file);
@@ -224,7 +224,7 @@ namespace Prism
             }
             bool Done(Child c)=>WaitForSingleObject(c.Process,4900)==0&&GetExitCodeProcess(c.Process,out var code)&&code==0;
             try{
-                var main=Start("--folder ThisPC");
+                var main=Start(first);
                 var window=Find(main,"此电脑");
                 Thread.Sleep(800);
                 string folder=Path.GetFileName(dir);
@@ -234,7 +234,7 @@ namespace Prism
                 if(!Done(Start("--folder ThisPC"))||Find(main,"此电脑")!=window)return 4;
                 Thread.Sleep(700);
                 if(!PostMessageW(window,0x10,IntPtr.Zero,IntPtr.Zero)||!Done(main))return 5;
-                Console.WriteLine("PASS packaged cold This PC, folder, show, select, return and close. Same PID and HWND. No Dock.");
+                Console.WriteLine("PASS packaged cold "+first+", folder, show, select, return and close. Same PID and HWND. No Dock.");
                 return 0;
             }finally{
                 foreach(var c in children){

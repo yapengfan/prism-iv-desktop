@@ -287,16 +287,9 @@ namespace Prism {
      new[]{"个性化","palette","personal"},new[]{"任务栏","layers","taskbar"},new[]{"电源","power","power"},new[]{"多任务处理","overview","multitask"},
      new[]{"锁屏界面","moon","lock"},new[]{"辅助功能","star","access"},new[]{"存储","archive","storage"},new[]{"全部设置","sliders","settings"}
    });
-   bool assigned=host.DefaultFiles;
-   bool partial=!assigned&&host.SomeFileLinks;
-   var note=UI.T(assigned?"此电脑与文件夹由 Prism 打开":partial?"部分入口已关联，恢复后可重新接入":"文件入口使用系统当前的默认设置",13,Theme.Muted);
-   at(note,16,397);
-   if(assigned){
-    var key=UI.Label(Theme.WinE?"Win+E  开":"Win+E  关",host.ToggleShortcut,108,36,Theme.WinE);
-    key.ToolTip="仅在 Prism 运行并设为默认时接管 Win+E。关闭后将快捷键交还 Windows，仍保留文件夹关联。";
-    at(key,210,388);
-   }
-   at(UI.Label(assigned||partial?"恢复 Windows 默认":"设为默认文件管理器",()=>host.SetFiles(!assigned&&!partial),161,36),323,388);
+   bool legacy=host.LegacyFiles;
+   at(UI.T(legacy?"检测到此副本的旧版文件夹关联":"Prism 文件独立运行。双击文件夹和 Win+E 沿用系统设置。",13,Theme.Muted),16,397);
+   if(legacy)at(UI.Label("恢复系统入口",host.RestoreFiles,150,36),332,388);
    at(UI.Label("打开原生资源管理器",()=>host.Launch("native-files"),156,36),488,388);
    at(UI.Label("暂时隐藏 Prism",host.Pause,142),650,388);
    return c;

@@ -65,9 +65,6 @@ namespace Prism{
        await Send(one);
        for(int i=0;i<32&&!b.ShowsFile(one);i++)await Task.Delay(48);
        Check(b.ShowsFile(one),"physical file selects in parent without launching");
-       Check(DownloadBridge.LocalSelection(one,source)&&!DownloadBridge.LocalSelection(one,Path.GetDirectoryName(source))
-          &&!DownloadBridge.LocalSelection(one+".part",source)&&DownloadBridge.BrowserName("msedge")&&
-          !DownloadBridge.BrowserName("explorer"),"download handoff narrow scope");
        await Task.Delay(1500);b.Close();code=0;
       }
      }catch(Exception ex){File.AppendAllText(log,ex.ToString());}

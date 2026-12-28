@@ -180,7 +180,7 @@ namespace Prism {
        var from=WindowOps.ForegroundWindow;int at=Environment.TickCount;
        if(browser.WindowState==WindowState.Minimized)browser.WindowState=last;
        browser.Activate();
-       FilesShortcut.RequestFocus(new WindowInteropHelper(browser).Handle,from,at,()=>!app.Dispatcher.HasShutdownStarted);
+       FileWindowFocus.RequestFocus(new WindowInteropHelper(browser).Handle,from,at,()=>!app.Dispatcher.HasShutdownStarted);
      }
      void Receive(string path,int action){
        if(!browser.IsVisible||app.Dispatcher.HasShutdownStarted)return;

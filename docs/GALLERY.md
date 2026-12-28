@@ -1,6 +1,6 @@
 # 桌面预览
 
-[返回首页](../README.md)　·　[下载便携版](https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.3)　·　[查看 15 套配色](media/palettes.png)
+[返回首页](../README.md)　·　[下载便携版](https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.4)　·　[查看 15 套配色](media/palettes.png)
 
 ## Prism 推荐
 
@@ -25,13 +25,13 @@
 
 ## 完整桌面
 
-推荐外观保持不变。选择「启用并继续设置」后，控制中心会打开「桌面预设」。文件管理器、登录启动和系统联动均可按需设置，也可以直接关闭。
+推荐外观保持不变。选择「启用并继续设置」后，控制中心会打开「桌面预设」。这里可以独立打开 Prism 文件、设置登录启动和系统联动。所有选项都能跳过。
 
 ![完整桌面模式的选择和确认按钮](media/complete-mode.png)
 
-![完整桌面设置页，包含默认文件管理器、登录启动开关和系统联动入口](media/guide.png)
+![完整桌面设置页，包含独立文件入口、登录启动开关和系统联动入口](media/guide.png)
 
-- **文件**　设为默认文件管理器后，可单独启用 Win+E。文件夹关联会在退出后保留。
+- **文件**　点击「打开 Prism 文件」进入独立窗口。双击文件夹和 Win+E 沿用系统设置。
 - **登录**　首次手动开启时采用静默启动，延迟 5 秒。也可选择立即或延迟 10、30 秒。
 - **联动**　准备好[兼容的 Windhawk 和六个模组](../THIRD_PARTY_NOTICES.md)后，选择目录并单独确认同步。
 

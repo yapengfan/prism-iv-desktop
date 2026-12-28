@@ -24,7 +24,7 @@ try{
     Invoke-PrismCheck PreviewCostTest
     Invoke-PrismCheck MetadataCostTest
     Invoke-PrismCheck FolderLinksTest
-    Invoke-PrismCheck ShortcutTest
+    Invoke-PrismCheck StandaloneFilesTest
     Invoke-PrismCheck LoginStartupTest
     Invoke-PrismCheck DriveDispatchTest
     Invoke-PrismCheck FileTest

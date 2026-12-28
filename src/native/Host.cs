@@ -28,16 +28,12 @@ namespace Prism {
   WindowEdges edges;
   readonly TrayPlacement overflow=new TrayPlacement();
   readonly InputFrames inputs=new InputFrames();
-  readonly DownloadBridge downloads=new DownloadBridge();
-  readonly Func<string,Task<bool>> showDownload;
   readonly QuickPlacement quickPlacement=new QuickPlacement();
-  FilesShortcut filesShortcut;
-  long nextShortcutCheck;
-  public void ReleaseBar(){inputs.Release();downloads.Clear();network?.Dispose();network=null;StopShortcut();overflow.Cancel();quickPlacement.Cancel();edges?.Reset();edges=null;session?.Dispose();session=null;}
+  public void ReleaseBar(){inputs.Release();network?.Dispose();network=null;overflow.Cancel();quickPlacement.Cancel();edges?.Reset();edges=null;session?.Dispose();session=null;}
   public void ChooseBar(bool dock)=>SwitchBar(dock,true);
   void SwitchBar(bool dock,bool save){
     if(exiting)return;
-    inputs.Release();downloads.Clear();overflow.Cancel();quickPlacement.Cancel();Dock.Dismiss();Visible(Dock,false);
+    inputs.Release();overflow.Cancel();quickPlacement.Cancel();Dock.Dismiss();Visible(Dock,false);
     Theme.ReplaceBar=dock;if(save&&!smoke)Theme.Save();
     if(session!=null){session.Set(false);if(dock&&!paused)session.Set(true);}
     if(dock){nextList=0;nextPinCheck=0;RefreshTasks();}
@@ -73,7 +69,7 @@ namespace Prism {
   double prev;
   Rect work;
   public Host(bool test=false,string dataDirectory=null){
-   smoke=test;SeparateFiles=!test;Link=new ShellLink(test,dataDirectory);showDownload=OpenDownload;
+   smoke=test;SeparateFiles=!test;Link=new ShellLink(test,dataDirectory);
    Order=new DockOrder(test?null:dataDirectory??AppDomain.CurrentDomain.BaseDirectory);
    Link.Changed+=()=>{
     if(quietFirstSync){if(Link.Mode!=1)quietFirstSync=false;return;}
@@ -151,7 +147,7 @@ namespace Prism {
    trayMenu=new Forms.ContextMenuStrip{ShowImageMargin=false};
    void add(string title,Action a){trayMenu.Items.Add(title,null,(s,e)=>a());}
    add("桌面预设",()=>{if(paused)Pause();if(!paused)OpenBoard(Board.PresetsTab);});
-   add("任务栏模式",Resume);add("窗口总览",()=>Overview());add("系统入口",()=>OpenBoard(1));add("材质与外观",()=>OpenBoard(2));add("系统联动",()=>OpenBoard(3));add("文件资源管理器",()=>Launch("explorer"));
+   add("任务栏模式",Resume);add("窗口总览",()=>Overview());add("系统入口",()=>OpenBoard(1));add("材质与外观",()=>OpenBoard(2));add("系统联动",()=>OpenBoard(3));add("Prism 文件",Files);
    trayMenu.Items.Add(new Forms.ToolStripSeparator());
    pauseItem=(Forms.ToolStripMenuItem)trayMenu.Items.Add("暂时隐藏 Prism",null,(s,e)=>Pause());
    add("恢复 Windows…",OpenRecovery);
@@ -167,7 +163,7 @@ namespace Prism {
   // Wait for guard retirement first. Never sleep through an active lease.
   internal void ResumePolling(){
    if(exiting||paused||session?.Dormant==true)return;
-   nextShortcutCheck=nextIdentity=nextClock=nextList=nextPinCheck=0;
+   nextIdentity=nextClock=nextList=nextPinCheck=0;
    if(!pulse.IsEnabled)pulse.Start();
   }
   void ParkPolling(){
@@ -175,8 +171,7 @@ namespace Prism {
   }
   public void Pause(){
    if(paused&&!CanResumeGraphics())return;
-   paused=!paused;downloads.Clear();
-   RefreshShortcut();
+   paused=!paused;
    if(pauseItem!=null)pauseItem.Text=paused?"恢复 Prism":"暂时隐藏 Prism";
    if(paused){
     session?.Set(false);
@@ -270,37 +265,12 @@ namespace Prism {
    if(board.WindowState==WindowState.Minimized)board.WindowState=WindowState.Normal;
    board.Activate();
   }
-  public bool DefaultFiles=>!smoke&&FolderDefault.Active;
-  public bool SomeFileLinks=>!smoke&&FolderDefault.Any;
-  void StopShortcut(){filesShortcut?.Dispose();filesShortcut=null;}
-  void RefreshShortcut(){
-   nextShortcutCheck=watch.ElapsedMilliseconds+2500;
-   if(smoke||paused||exiting||session?.Dormant==true||!Theme.WinE||!DefaultFiles){
-    StopShortcut();
-    return;
-   }
-   if(filesShortcut==null){
-    filesShortcut=new FilesShortcut(()=>{
-      if(exiting||paused||!Theme.WinE||!DefaultFiles||browser?.IsEnabled==false)return null;
-      OpenFolder(null);
-      return browser;
-    });
-   }
-  }
-  void RefreshFileControls(){
-   if(board!=null&&(board.Tab==1||board.Tab==Board.PresetsTab))board.ShowTab(board.Tab);
-  }
-  public void ToggleShortcut(){
-   if(!DefaultFiles||paused||exiting)return;
-   Theme.WinE=!Theme.WinE;Theme.Save();RefreshShortcut();
-   RefreshFileControls();
-  }
-  public void SetFiles(bool enabled){
+  public bool LegacyFiles=>!smoke&&FolderDefault.Any;
+  public void RestoreFiles(){
    if(smoke||exiting)return;
-   var msg=FolderDefault.Change(enabled);
-   RefreshShortcut();
-   if(msg!=null)Message(msg);
-   RefreshFileControls();
+   var error=FolderDefault.RestoreLegacy();
+   if(error!=null)Message(error);
+   if(board!=null)board.ShowTab(board.Tab);
   }
   public void Files()=>ShowFiles(null,false);
   internal void DesktopFiles(int group){
@@ -481,10 +451,6 @@ namespace Prism {
    var pin=await Task.Run(()=>DockOrder.FromWindow(item));
    if(!exiting&&ticket==recentTicket)Order.Remember(pin);
   }
-  Task<bool> OpenDownload(string path){
-   if(!SeparateFiles||!Replaced||SkipTasks||!DefaultFiles)return Task.FromResult(false);
-   return FilePeer.Send(path,FileRoute.Select);
-  }
   bool SkipTasks=>exiting||covered||paused||session?.Dormant==true;
   async void RefreshTasks(){
    if(pending||SkipTasks)return;
@@ -520,7 +486,7 @@ namespace Prism {
    if(full==covered)return full;
    covered=full;
    if(full){
-    inputs.Release();downloads.Clear();bottomUntil=fullscreenReveal=0;
+    inputs.Release();bottomUntil=fullscreenReveal=0;
     HideBars();
     if(Theme.Adaptive)ApplyBudget(true);
     budget.SuspendSamples();
@@ -536,22 +502,13 @@ namespace Prism {
    CheckGraphics(now);
    if(!paused&&session?.Dormant!=true)Dock.RecoverEdge();
    bool was=Replaced;session?.Poll();
-   if(!smoke&&Theme.WinE&&(now>=nextShortcutCheck||session?.Dormant==true&&filesShortcut!=null)){
-     var before=filesShortcut;
-     RefreshShortcut();
-     if(before!=null&&before==filesShortcut&&!before.Ready){
-      StopShortcut();Theme.WinE=false;Theme.Save();
-      Message("Win+E 暂时无法接入，已交还 Windows。文件夹关联不受影响。");
-     }
-     if(before!=filesShortcut)RefreshFileControls();
-   }
    Dock.ValidateSpring();
    if(overflow.Tracking)overflow.Poll(Dock);
    if(was!=Replaced)Dock.Place();
    if(was!=Replaced||lastLimited!=LimitedSpace){
      lastLimited=LimitedSpace;if(board?.Tab==4)board.ShowTab(4);
    }
-   if(paused||session?.Dormant==true){downloads.Clear();inputs.Release();HideBars();ParkPolling();return;}
+   if(paused||session?.Dormant==true){inputs.Release();HideBars();ParkPolling();return;}
    // A fullscreen file window on a second display does not cover this Dock.
    bool coversDock=!smoke&&mission==null&&WindowOps.Fullscreen;
    bool filesFull=SeparateFiles?coversDock&&FilePeer.IsFull(WindowOps.Foreground):browser?.Immersive==true&&browser.IsActive;
@@ -591,7 +548,7 @@ namespace Prism {
    var placing=smoke?IntPtr.Zero:quickPlacement.Poll(Dock);
    bool typing=!smoke&&inputs.Poll(now,Zone(Dock),Platform.Dpi,Dock.IsVisible&&!Dock.EdgeIdle);
    if(!smoke&&(typing||(ShellState.ShouldSuppress(out quick,Zone(Dock),Platform.Dpi)&&!overflow.IsForeground)||ShellState.ShouldYield(Rect.Empty,Rect.Empty,Zone(Dock),Platform.Dpi,placing))){
-     downloads.Clear();HideBars(WindowOps.Foreground!=IntPtr.Zero);bottomUntil=0;
+     HideBars(WindowOps.Foreground!=IntPtr.Zero);bottomUntil=0;
      if(board?.Tab==0&&now>=nextList){nextList=now+1000;RefreshTasks();}
      return;
    }
@@ -612,7 +569,6 @@ namespace Prism {
       foreach(var task in Tasks)if(task.Handle==fg&&!task.Minimized){beforeQuick=task;break;}
      }
    }
-   if(!smoke&&Replaced)downloads.Observe(fg,showDownload);
    if(fg!=Active){
      bool external=!desk&&!Platform.Own(fg);
      if(Active!=IntPtr.Zero&&external)bottomUntil=0;

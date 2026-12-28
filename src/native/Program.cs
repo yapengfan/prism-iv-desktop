@@ -7,12 +7,12 @@ using System.Windows;
 using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Prism IV Desktop")]
-[assembly: AssemblyInformationalVersion("2.3.3")]
+[assembly: AssemblyInformationalVersion("2.3.4")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 yapengfan and Prism IV Desktop contributors")]
 [assembly: AssemblyProduct("Prism IV Desktop")]
 [assembly: AssemblyDescription("桌面工具栏 · 窗口总览 · 文件管理")]
-[assembly: AssemblyVersion("2.3.3.0")]
-[assembly: AssemblyFileVersion("2.3.3.0")]
+[assembly: AssemblyVersion("2.3.4.0")]
+[assembly: AssemblyFileVersion("2.3.4.0")]
 
 namespace Prism {
  internal static class Program {
@@ -50,7 +50,7 @@ namespace Prism {
     if(args.Length==2&&args[0]=="--select")return FileRoute.Open(args[1],true);
     if(args.Length>0&&args[0]=="--folder")return args.Length<=2?FileRoute.Open(args.Length==1?null:args[1]):2;
     if(args.Length==1&&args[0]=="--files-restore")
-      return Theme.PublicFolder(Theme.SettingsPath)&&FolderDefault.Change(false)==null?0:4;
+      return Theme.PublicFolder(Theme.SettingsPath)&&FolderDefault.RestoreLegacy()==null?0:4;
     bool smoke=args.Length==1&&args[0]=="--smoke";
     bool restore=args.Length==1&&args[0]=="--restore";
     if(args.Length==1&&args[0]=="--preview")return Standalone(true);
@@ -109,6 +109,9 @@ namespace Prism {
        if(!welcome.Accepted){app.Shutdown();return;}
        guide=welcome.Choice.Mode==PresetMode.Complete;
       }
+      // An in-place upgrade can still own a legacy Windows folder command.
+      // Previews, standalone file windows and cancelled setup never migrate.
+      if(!smoke)FolderDefault.RestoreLegacy();
       host=new Host(smoke);
       host.Start(quiet);
       if(smoke)watch.Start();
