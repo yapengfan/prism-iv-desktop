@@ -49,11 +49,20 @@ namespace Prism {
 
    var seg=UI.Row();
    for(int i=0;i<Sections.Length;i++){
-    int code=i;var choice=UI.Label(Sections[i],()=>ShowTab(code),82,36,i==t);
+    int code=i;bool current=i==t;
+    var tab=new Grid{Height=36};
+    tab.Children.Add(UI.T(Sections[i],14,current?Theme.Text:Theme.Muted,current));
+    if(current){
+     tab.Children.Add(new Border{Height=2,Width=24,CornerRadius=new CornerRadius(1),
+       VerticalAlignment=VerticalAlignment.Bottom,Background=Theme.Dark?
+       (Brush)new LinearGradientBrush(Theme.Sea,Theme.Sun,0):Theme.B(Theme.Accent)});
+    }
+    var choice=UI.Btn(tab,Sections[i],()=>ShowTab(code),82,36,9,!current);
+    AutomationProperties.SetHelpText(choice,current?"当前页面":"切换页面");
     choice.ToolTip=Sections[i]+"   Ctrl + "+(i+1);
     seg.Children.Add(choice);
    }
-   at(new Border{Background=Theme.Hover,CornerRadius=new CornerRadius(16),Padding=new Thickness(4),Child=seg},174,19);
+   at(seg,178,23);
    at(UI.Symbol("recovery","恢复 Windows",host.OpenRecovery,38,38,19),686,22);
    at(UI.Symbol("quit","退出 Prism",()=>host.Quit(),38,38,20),731,22);
    at(UI.Symbol("close","关闭控制中心",Close,38,38,20),781,22);
@@ -88,7 +97,7 @@ namespace Prism {
     bool on=Theme.FunnelEnabled;
     var track=Glass.Switch(on,changed);
     var label=UI.Gap(UI.T(title,14),9);label.Width=124;
-    funnel.Content=UI.Row(UI.Icon("download",21,Theme.Muted),label,track);
+    funnel.Content=UI.Row(UI.Icon("minimizefx",21,Theme.Muted),label,track);
     AutomationProperties.SetName(funnel,title+(on?"，已开启":"，已关闭"));
    }
    string help=Theme.Motion?"从 Dock 最小化时，窗口沿曲线收进图标。部分窗口会使用系统默认动画。":"请先开启流光动效。";
@@ -183,8 +192,8 @@ namespace Prism {
       }
    }
    if(Theme.ReplaceBar){
-      draw(new Glass("dock",34){Width=Theme.DockStatus?706:577,Height=68},Theme.DockStatus?27:91,33);
-      draw(new Glass("thumb",14){Width=46,Height=46},Theme.DockStatus?48:111,44);
+      draw(new Glass("dock",30){Width=Theme.DockStatus?706:577,Height=60},Theme.DockStatus?27:91,37);
+      draw(new Glass("thumb",12){Width=41,Height=41},Theme.DockStatus?50.5:113.5,46.5);
       draw(preview,0,0);PreviewIcons();
    }else{
       draw(new Glass("bar",23){Width=438,Height=46},161,66);

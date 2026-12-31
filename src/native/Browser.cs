@@ -75,9 +75,9 @@ namespace Prism
             Place("桌面","desktop",Folder(Environment.SpecialFolder.DesktopDirectory)),
             Place("文档","papers",Folder(Environment.SpecialFolder.MyDocuments)),
             Place("下载","download",Downloads()),
-            Place("图片","camera",Folder(Environment.SpecialFolder.MyPictures)),
+            Place("图片","picture",Folder(Environment.SpecialFolder.MyPictures)),
             Place("音乐","music",Folder(Environment.SpecialFolder.MyMusic)),
-            Place("视频","overview",Folder(Environment.SpecialFolder.MyVideos))
+            Place("视频","video",Folder(Environment.SpecialFolder.MyVideos))
         };
         readonly string profile = Folder(Environment.SpecialFolder.UserProfile);
         sealed class Tab
@@ -225,8 +225,8 @@ namespace Prism
                 var trig=new Trigger{ Property=property,Value=true };
                 trig.Setters.Add(new Setter(target,value,"surface"));template.Triggers.Add(trig);
             }
-            Add(IsMouseOverProperty,Border.BorderBrushProperty,Theme.Muted);
-            Add(IsKeyboardFocusedProperty,Border.BorderBrushProperty,Theme.Muted);
+            Add(IsMouseOverProperty,Border.BorderBrushProperty,Theme.Rim);
+            Add(IsKeyboardFocusedProperty,Border.BorderBrushProperty,Theme.B(Theme.Accent));
             Add(ButtonBase.IsPressedProperty,Border.BackgroundProperty,Theme.Select);
             return template;
         }
@@ -241,14 +241,14 @@ namespace Prism
         }
         Button Tool(string title,string symbol, Action action, bool enabled=true, bool active=false)
         {
-            var mark=UI.Icon(symbol,18,Theme.Text);
+            var mark=UI.Icon(symbol,18,active?Theme.B(Theme.Accent):Theme.Text);
             FrameworkElement face=mark;
             if(active)
             {
-                if(Theme.Dark)
-                    mark.Effect=new System.Windows.Media.Effects.DropShadowEffect{ShadowDepth=.5,BlurRadius=3,Opacity=.85};
-                face=UI.Surface(new Glass("thumb",10),mark);
-                face.Width=36;face.Height=30;
+                // Keep the selected view in the toolbar plane. The marker
+                // remains visible without relying on hue or hover.
+                face=UI.Surface(new Border{Background=Theme.Select,CornerRadius=new CornerRadius(8)},mark);
+                face.Width=32;face.Height=27;
             }
             var b=UI.Btn(face,title,action,36,36,10,!active);
             b.ToolTip=title;b.IsEnabled=enabled;
@@ -291,10 +291,17 @@ namespace Prism
                 At(row,mark);At(row,Label(title,15,false,active),1);
                 content=row;
             }
+            if(active){
+                var selected=new Grid();
+                selected.Children.Add(content);
+                selected.Children.Add(new Border{Width=2.5,Height=14,CornerRadius=new CornerRadius(1.25),
+                    Background=Theme.B(Theme.Accent),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(4,0,0,0),IsHitTestVisible=false});
+                content=selected;
+            }
             var b=ActionKey(title,content,()=>{if(Keyboard.Modifiers.HasFlag(ModifierKeys.Control))OpenTab(location);else NavigateTo(location);},compact?46:double.NaN,compact?33:34);
             if(compact){b.ToolTip=title;b.HorizontalAlignment=HorizontalAlignment.Center;}
             b.HorizontalContentAlignment=HorizontalAlignment.Stretch;
-            if(active){b.Background=Theme.Select;b.BorderBrush=Theme.Rim;}
+            if(active)b.Background=Theme.Select;
             b.PreviewMouseUp+=(s,e)=>{if(e.ChangedButton==MouseButton.Middle){e.Handled=true;OpenTab(location);}};
             b.PreviewMouseRightButtonUp+=(s,e)=>{e.Handled=true;FolderMenu(b,location);};
             BindDestination(b,location);
@@ -306,10 +313,10 @@ namespace Prism
             var light=Theme.Blend(tint,Colors.White,.32);
             Color alpha(Color color,byte value){color.A=value;return color;}
             var brush=new LinearGradientBrush{StartPoint=new Point(.06,0),EndPoint=new Point(.45,1)};
-            brush.GradientStops.Add(new GradientStop(alpha(light,Theme.Dark?(byte)46:(byte)40),0));
-            brush.GradientStops.Add(new GradientStop(alpha(tint,24),.23));
-            brush.GradientStops.Add(new GradientStop(alpha(tint,7),.59));
-            brush.GradientStops.Add(new GradientStop(alpha(tint,10),1));
+            brush.GradientStops.Add(new GradientStop(alpha(light,Theme.Dark?(byte)23:(byte)31),0));
+            brush.GradientStops.Add(new GradientStop(alpha(tint,15),.23));
+            brush.GradientStops.Add(new GradientStop(alpha(tint,9),.59));
+            brush.GradientStops.Add(new GradientStop(alpha(tint,14),1));
             brush.Freeze();
             return brush;
         }
@@ -367,14 +374,28 @@ namespace Prism
         static ControlTemplate scrollTemplate,horizontalScroll;
         static Style ScrollStyle(){
             // A fixed, locally defined template. No paths or file names enter the XAML.
+            // Size the painted stripe separately. The entire system track width
+            // remains draggable, even when ScrollViewer enforces a wider template.
             const string markup=@"<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
                 xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='ScrollBar'>
                 <Grid Background='Transparent'>
                  <Track x:Name='PART_Track' Orientation='Vertical' IsDirectionReversed='True'>
                   <Track.DecreaseRepeatButton><RepeatButton Opacity='0' Command='ScrollBar.PageUpCommand'/></Track.DecreaseRepeatButton>
-                  <Track.Thumb><Thumb Background='{TemplateBinding Foreground}' Opacity='0.29'>
+                  <Track.Thumb><Thumb Background='{TemplateBinding Foreground}'>
                    <Thumb.Template><ControlTemplate TargetType='Thumb'>
-                    <Border CornerRadius='3' Margin='3,1,3,1' Background='{TemplateBinding Background}'/>
+                    <Grid Background='Transparent'>
+                     <Border x:Name='ink' CornerRadius='4' Margin='0,1,0,1' MaxWidth='4' Opacity='.38' Background='{TemplateBinding Background}'/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                     <Trigger Property='IsMouseOver' Value='True'>
+                      <Setter TargetName='ink' Property='MaxWidth' Value='6'/>
+                      <Setter TargetName='ink' Property='Opacity' Value='.65'/>
+                     </Trigger>
+                     <Trigger Property='IsDragging' Value='True'>
+                      <Setter TargetName='ink' Property='MaxWidth' Value='7'/>
+                      <Setter TargetName='ink' Property='Opacity' Value='.9'/>
+                     </Trigger>
+                    </ControlTemplate.Triggers>
                    </ControlTemplate></Thumb.Template>
                   </Thumb></Track.Thumb>
                   <Track.IncreaseRepeatButton><RepeatButton Opacity='0' Command='ScrollBar.PageDownCommand'/></Track.IncreaseRepeatButton>
@@ -388,7 +409,7 @@ namespace Prism
             if(horizontalScroll==null)horizontalScroll=(ControlTemplate)System.Windows.Markup.XamlReader.Parse(
                markup.Replace("Orientation='Vertical' IsDirectionReversed='True'","Orientation='Horizontal' IsDirectionReversed='False'")
                 .Replace("PageUpCommand","PageLeftCommand").Replace("PageDownCommand","PageRightCommand")
-                .Replace("3,1,3,1","1,3,1,3"));
+                .Replace("0,1,0,1","1,0,1,0").Replace("MaxWidth","MaxHeight"));
             var horizontal=new Trigger{Property=ScrollBar.OrientationProperty,Value=Orientation.Horizontal};
             horizontal.Setters.Add(new Setter(FrameworkElement.WidthProperty,double.NaN));
             horizontal.Setters.Add(new Setter(FrameworkElement.HeightProperty,10.0));
@@ -407,7 +428,7 @@ namespace Prism
             root.Resources[typeof(ScrollBar)]=ScrollStyle();
             ApplyMaterial();root.Children.Add(Coating());
             frame=Columns(208,-1);frame.Margin=new Thickness(2);root.Children.Add(frame);
-            rail=new Border{Background=SidebarTint(),BorderBrush=Theme.Line,BorderThickness=new Thickness(0,0,1,0)};
+            rail=new Border{Background=SidebarTint(),BorderBrush=Theme.Line,BorderThickness=new Thickness(0,0,Glass.Hairline(VisualTreeHelper.GetDpi(this).DpiScaleX),0)};
             At(frame,rail);
             body=Rows(66,0,38,0,-1,38);At(frame,body,1);
             tabStrip=new ContentControl{HorizontalContentAlignment=HorizontalAlignment.Stretch};

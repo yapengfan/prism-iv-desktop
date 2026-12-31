@@ -21,11 +21,6 @@ namespace Prism {
     public FrameworkElement Mark,Art;
   }
   readonly Host host;
-  static readonly System.Windows.Media.Effects.DropShadowEffect shadow=InkShadow();
-  static System.Windows.Media.Effects.DropShadowEffect InkShadow(){
-   var effect=new System.Windows.Media.Effects.DropShadowEffect{Color=Colors.Black,BlurRadius=3,ShadowDepth=.6,Opacity=.67};
-   effect.Freeze();return effect;
-  }
   readonly List<Entry> items=new List<Entry>();
   bool cacheIcons=true;
   internal void SetIconCache(bool enabled){
@@ -33,7 +28,7 @@ namespace Prism {
    cacheIcons=enabled;
    foreach(var it in items){
     if(!enabled)it.Art.CacheMode=null;
-    else if(Theme.Dark||UsesAppArt(it.Pin,it.Task))it.Art.CacheMode=new BitmapCache(Math.Max(1,Platform.Dpi*sz));
+    else if(UsesAppArt(it.Pin,it.Task))it.Art.CacheMode=new BitmapCache(Math.Max(1,Platform.Dpi*sz));
    }
   }
   readonly DispatcherTimer preview=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(190)};
@@ -48,6 +43,9 @@ namespace Prism {
   void PrepareReveal(){
     if(deferredLayout&&EdgeIdle&&arranging==null)LayoutDock(false,true);
   }
+  // Preserve every 68 x 72 pointer target. Only the glass is inset.
+  const double DeckHeight=72, FilmHeight=68;
+  const double Middle=DeckHeight*.5;
   Canvas deck;
   Glass face,thumb;
   TranslateTransform travel;
@@ -57,7 +55,7 @@ namespace Prism {
     PrepareReveal();
     var entry=items.Find(it=>Match(it,item));
     if(entry==null)return Rect.Empty;
-    return new Rect(Left+(entry.X-16)*sz,Top+23*sz,32*sz,32*sz);
+    return new Rect(Left+(entry.X-16)*sz,Top+(Middle-16)*sz,32*sz,32*sz);
   }
   double x,target=-1,velocity,sz=1,clock,painted;
   bool extended;
@@ -84,14 +82,10 @@ namespace Prism {
    if(hour.Text!=h)hour.Text=h;
    if(day.Text!=date)day.Text=date;
   }
-  static FrameworkElement StatusGlyph(string key){
-   var art=UI.Icon(key,21*IconScale,Theme.Text);
-   if(Theme.Dark)art.Effect=shadow;
-   return art;
-  }
+  static FrameworkElement StatusGlyph(string key)=>UI.Icon(key,21*IconScale,Theme.Text);
   void AddStatus(double start){
-   var sep=new Border{Width=1,Height=25,Background=Theme.Line};
-   deck.Children.Add(sep);Canvas.SetLeft(sep,start+3);Canvas.SetTop(sep,26);
+   var sep=new Border{Width=1,Height=22,Background=Theme.Line};
+   deck.Children.Add(sep);Canvas.SetLeft(sep,start+3);Canvas.SetTop(sep,Middle-11);
    var strip=UI.Row();
    strip.MouseEnter+=(s,e)=>Dismiss();
    Button add(string key,string label,Action run){
@@ -110,13 +104,12 @@ namespace Prism {
    hour.TextAlignment=day.TextAlignment=TextAlignment.Center;
    SetTime(DateTime.Now);
    var stack=UI.Row(day,UI.Gap(hour,8));
-   if(Theme.Dark)stack.Effect=shadow;
    var calendar=UI.Btn(stack,"通知与日历",()=>{Dismiss();host.Launch("notice");},108,46,13);
    calendar.ToolTip="通知与日历";strip.Children.Add(calendar);
-   deck.Children.Add(strip);Canvas.SetLeft(strip,start+12);Canvas.SetTop(strip,16);
+   deck.Children.Add(strip);Canvas.SetLeft(strip,start+12);Canvas.SetTop(strip,Middle-23);
   }
   internal static FrameworkElement DockGlyph(string icon,string key,string label,double size){
-   // Resize just the artwork. Keeping the original Viewbox also scales its
+   // Resize just the artwork. Keeping the original drawing also scales its
    // stroke continuously as the control crosses a standard icon size.
    if(icon==null)return Sign(key,label,size*IconScale);
    var glyph=UI.Icon(icon,size,Theme.Text);
@@ -216,29 +209,35 @@ namespace Prism {
    var width=items.Count*68+56+extra;
    sz=Math.Min(scale,(Platform.Area.Width-20)/width);
    Width=width*sz;
-   deck=new Canvas{Width=width,Height=78,Background=Brushes.Transparent};
-   face=new Glass("dock",39){Width=width,Height=78};deck.Children.Add(face);
-   travel=new TranslateTransform();thumb=new Glass("thumb",16){Width=52,Height=52,RenderTransform=travel};deck.Children.Add(thumb);Canvas.SetTop(thumb,13);
+   deck=new Canvas{Width=width,Height=DeckHeight,Background=Brushes.Transparent};
+   face=new Glass("dock",FilmHeight*.5){Width=width,Height=FilmHeight};
+   deck.Children.Add(face);Canvas.SetTop(face,Middle-FilmHeight*.5);
+   double lens=46+Math.Max(0,IconScale-1)*16;
+   travel=new TranslateTransform();thumb=new Glass("thumb",lens*.295){Width=lens,Height=lens,RenderTransform=travel};
+   deck.Children.Add(thumb);Canvas.SetLeft(thumb,26-lens*.5);Canvas.SetTop(thumb,Middle-lens*.5);
    double pos=24;
+   var dotEdge=Theme.B(Theme.Dark?Colors.Black:Colors.White,.66);
+   var dotInk=Theme.B(Theme.Accent);
    bool divided=false;
    foreach(var it in items){
     if(!divided&&(it.Recent||it.Resting)){
       divided=true;
       var line=new Border{Width=1,Height=21,Background=Theme.Line,IsHitTestVisible=false};
-      deck.Children.Add(line);Canvas.SetLeft(line,pos);Canvas.SetTop(line,28);
+      deck.Children.Add(line);Canvas.SetLeft(line,pos);Canvas.SetTop(line,Middle-10.5);
     }
     if(it.Key=="@tray"){
-     var sep=new Border{Width=1,Height=25,Background=Theme.Line};
-     deck.Children.Add(sep);Canvas.SetLeft(sep,pos+3);Canvas.SetTop(sep,26);pos+=8;
+     var sep=new Border{Width=1,Height=22,Background=Theme.Line};
+     deck.Children.Add(sep);Canvas.SetLeft(sep,pos+3);Canvas.SetTop(sep,Middle-11);pos+=8;
     }
     it.X=pos+34;
     var art=DockGlyph(it.Icon,it.Key,it.Label,29);
     bool app=UsesAppArt(it.Pin,it.Task);
     if(app)art=DockArt.Create(it.Pin,it.Task,art,34*IconScale);
-    var inner=new Grid{Width=65,Height=69};
+    var inner=new Grid{Width=65,Height=62};
     it.Art=art;
-    if(!app&&Theme.Dark)art.Effect=shadow;
-    if(cacheIcons&&(app||Theme.Dark))art.CacheMode=new BitmapCache(Math.Max(1,Platform.Dpi*sz));
+    // System marks are frozen vectors. Effects and bitmap caching rasterize
+    // them a second time and soften the small strokes on scaled desktops.
+    if(cacheIcons&&app)art.CacheMode=new BitmapCache(Math.Max(1,Platform.Dpi*sz));
     inner.Children.Add(art);
     if(it.Key=="@overview"&&extraApps>0){
      var more=UI.T("+"+Math.Min(99,extraApps),11,Theme.B(Theme.Accent),true);
@@ -246,12 +245,14 @@ namespace Prism {
      more.Margin=new Thickness(0,6,1,0);more.IsHitTestVisible=false;
      inner.Children.Add(more);
     }
-    it.Mark=new Border{Width=4,Height=4,Background=Theme.B(Theme.Accent),CornerRadius=new CornerRadius(2),VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(0,0,0,2)};
+    // A subtle keyline keeps the four-unit centre legible over a moving ray.
+    it.Mark=new Border{Width=5,Height=5,Background=dotInk,BorderBrush=dotEdge,BorderThickness=new Thickness(.55),
+      CornerRadius=new CornerRadius(2.5),VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(0,0,0,.5),IsHitTestVisible=false};
     inner.Children.Add(it.Mark);
     var b=it.Button=UI.Btn(inner,it.Label,()=>Activate(it),68,72,16,false);
     if(it.Pin!=null&&!it.Recent)BindOrder(it);
     if(it.Recent)AutomationProperties.SetHelpText(b,"最近使用的应用，右键可固定到 Dock");
-    deck.Children.Add(b);Canvas.SetLeft(b,pos);Canvas.SetTop(b,3);
+    deck.Children.Add(b);Canvas.SetLeft(b,pos);Canvas.SetTop(b,Middle-36);
     b.MouseEnter+=(s,e)=>{
       if(arranging!=null)return;
       if(hot!=it){CloseBubble();hot=it;}
@@ -270,7 +271,7 @@ namespace Prism {
    }
    net=null;hour=day=null;
    if(Theme.DockStatus)AddStatus(pos);
-   InstallFace(78*sz,revealing);UpdateIndicators();x=Math.Max(26,target);travel.X=x-26;face.SetTime(.54,-1);
+   InstallFace(DeckHeight*sz,revealing);UpdateIndicators();x=Math.Max(26,target);travel.X=x-26;face.SetTime(.54,-1);
   }
   bool Match(Entry it,TaskItem task)=>task!=null&&(it.Pin!=null?it.Pin.Matches(task):task.Key==it.Key);
   List<TaskItem> Windows(Entry it)=>host.Tasks.Where(t=>Match(it,t)).ToList();
@@ -285,7 +286,7 @@ namespace Prism {
      if(activeEntry==null&&t.Handle==host.Active&&host.Active!=IntPtr.Zero)activeEntry=it;
     }
     it.Open=open;
-    double width=rest&&open?12:4;
+    double width=rest&&open?13:5;
     if(it.Mark.Width!=width)it.Mark.Width=width;
    }
    SelectTarget();

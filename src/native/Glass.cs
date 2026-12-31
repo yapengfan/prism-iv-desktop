@@ -28,7 +28,7 @@ namespace Prism
             }
             var image=BitmapSource.Create(n,n,96,96,PixelFormats.Bgra32,null,data,n*4);
             image.Freeze();
-            var brush=new ImageBrush(image){Viewport=new Rect(0,0,n*.69,n*.69),ViewportUnits=BrushMappingMode.Absolute,TileMode=TileMode.Tile,Opacity=.58};
+            var brush=new ImageBrush(image){Viewport=new Rect(0,0,n*.69,n*.69),ViewportUnits=BrushMappingMode.Absolute,TileMode=TileMode.Tile,Opacity=.33};
             brush.Freeze();return brush;
         }
         WriteableBitmap field;
@@ -38,7 +38,7 @@ namespace Prism
         int[] pixels;
         double[] scanY;
         int[] firstRow;
-        int radiusLimit;
+        int radiusLimit, publishedTop;
         readonly Color[] rays = new Color[4];
         double time, hover = -1, focus, intensity;
 
@@ -125,6 +125,15 @@ namespace Prism
             dc.DrawRoundedRectangle(null, pen, rect, r, r);
         }
 
+        // A maximized file surface already ends at the work area. A painted
+        // rim here would read as a second window frame or a strip at the Dock.
+        internal bool FlushEdges { get; set; }
+        internal static double Hairline(double dpi) => 1 / Math.Max(1,dpi);
+        protected override void OnDpiChanged(DpiScale before,DpiScale after)
+        {
+            base.OnDpiChanged(before,after);
+            InvalidateVisual();
+        }
         protected override void OnRender(DrawingContext dc)
         {
             var size = RenderSize;
@@ -147,37 +156,28 @@ namespace Prism
             // Keep UI text independent of the wallpaper, especially on the
             // large, stationary work surfaces. Frost varies optical density.
             Color body = dark ? Mix(ink.Base, Black, .22) : Mix(ink.Base, White, .63);
+            if(surface && dark)body=Mix(body,Color.FromRgb(46,51,62),satin?.23:.15);
             double opacity = paper?1:finder?(dark?.61:.68)+.275*frost:surface ? .908 + .080*frost : dock ? .766 + .211*frost : .846 + .147*frost;
             dc.DrawRoundedRectangle(Fill(body, opacity), null, box, radius, radius);
-            double dye = satin ? .052 : (finder||paper?.155:dock ? .129 : bar ? .092 : .124);
+            double dye = satin ? (dock?.072:.042) : (finder||paper?.075:dock ? .116 : bar ? .068 : .092);
             dye *= 1.08 - .18*frost;
             if (surface)
             {
                 dc.DrawRoundedRectangle(Pool(left, dye, -.04, 1, .62, .77), null, box, radius, radius);
                 dc.DrawRoundedRectangle(Pool(right, dye, 1.03, 1, .47, .83), null, box, radius, radius);
-                dc.DrawRoundedRectangle(Pool(Mix(ink.Sky,White,.73), dark ? .25 : .7, .5, -.035, .61, .168), null, box, radius, radius);
+                dc.DrawRoundedRectangle(Pool(Mix(ink.Sky,White,.66), dark ? .102 : .51, .24, -.032, .74, .185), null, box, radius, radius);
             }
             else
             {
                 dc.DrawRoundedRectangle(Ramp(0,.4,1,.6,
                     Stop(0,left,dye), Stop(.414,left,0), Stop(.575,right,0), Stop(1,right,dye)), null, box, radius, radius);
                 dc.DrawRoundedRectangle(Ramp(0,0,0,1,
-                    Stop(0,White, dark ? dock ? .109 : .085 : .50),
-                    Stop(.32,White,dark ? .020 : .10), Stop(.78,White,dark ? .051 : .15),
-                    Stop(1,White,dark ? .13 : .39)), null, box, radius, radius);
+                    Stop(0,White, dark ? dock ? .079 : .052 : .39),
+                    Stop(.40,White,dark ? .012 : .08), Stop(.83,White,dark ? .026 : .12),
+                    Stop(1,White,dark ? .062 : .26)), null, box, radius, radius);
             }
 
             if (surface||bar)dc.DrawRoundedRectangle(Grain,null,box,radius,radius);
-            if (surface) {
-                if(finder||paper){
-                    Edge(dc,box,radius,Ramp(0,.5,1,.5,Stop(0,ice,.24),Stop(.18,ice,.045),
-                      Stop(.43,White,.015),Stop(.79,gold,.042),Stop(1,gold,.25)),2.3,.6);
-                    Edge(dc,box,radius,Ramp(0,0,0,1,Stop(0,White,.37),Stop(.10,White,.0),
-                      Stop(.92,White,.0),Stop(1,White,.20)),.72,.8);
-                }
-                Edge(dc,box,radius,Ramp(0,0,0,1,Stop(0,White,.12),Stop(.08,White,.005),Stop(.94,White,.01),Stop(1,White,.09)),2.4,.8);
-                Edge(dc,box,radius,Ramp(0,.47,1,.53,Stop(0,ice,.55),Stop(.09,ice,.07),Stop(.84,gold,.034),Stop(1,gold,.4)),.75);
-            }
             if (dock)
             {
                 PrepareRays(size, dark, satin, ink);
@@ -186,72 +186,51 @@ namespace Prism
                 dc.PushClip(cut);
                 dc.DrawImage(field, box);
                 dc.Pop();
-                // Specular shoulder and thickness of the lower cut.
-                Edge(dc, box, radius, Fill(White,.014), 5.5, .4);
-                Edge(dc, box, radius, Fill(White,.032), 2.9, .4);
-                Edge(dc, box, radius, Fill(White,.085), 1.27, .55);
-                dc.PushOpacityMask(Ramp(0,0,0,1,Stop(0,White,.02),Stop(.36,White,.04),
-                    Stop(.70,White,satin ? .12 : .55), Stop(1,White,satin ? .20 : .84)));
-                Edge(dc, box, radius, Ramp(0,.40,1,.60, Stop(0,ice), Stop(.35,ink.Sky),
-                    Stop(.70,gold), Stop(1,White)), satin ? 1 : 1.65);
-                dc.Pop();
             }
-            else
-            {
-                Edge(dc, box, radius, Ramp(0,0,0,1, Stop(0,White,.18), Stop(.08,White,0),
-                    Stop(.78,Black,0), Stop(1,Black,.19)), surface ? 1.6 : 1, .8);
-            }
-            Edge(dc, box, radius, Ramp(0,.04,.985,.96,
-                Stop(0,ice,dark ? .53 : .87), Stop(.35,White,dark ? .16 : .55),
-                Stop(.62,White,dark ? .25 : .62), Stop(1,gold,dark ? .42 : .87)), 1);
-            if (!dark) Edge(dc, box, radius, Fill(Black,.165), .83);
+            // One physical hairline. The tint follows the light source along
+            // the contour, rather than stacking several inset bevels.
+            if(FlushEdges)return;
+            var rim=dark ?
+                Ramp(0,.03,.99,.97,Stop(0,ice,dock?.69:.43),Stop(.24,White,dock?.26:.18),
+                    Stop(.54,ink.Sky,dock?.20:.096),Stop(.87,gold,dock?.39:.17),Stop(1,White,dock?.78:.37)) :
+                Ramp(0,.03,.99,.97,Stop(0,Mix(ice,ink.Accent,.76),.46),Stop(.30,Black,.14),
+                    Stop(.59,Black,.11),Stop(.89,ink.Accent,.24),Stop(1,Mix(gold,Black,.54),.55));
+            Edge(dc,box,radius,rim,Hairline(VisualTreeHelper.GetDpi(this).DpiScaleX));
         }
 
+        // Keep the centre calm under the symbol. Only the edges catch the
+        // two colours. No bloom, inset stroke or bright patch behind the glyph.
         static void PaintThumb(DrawingContext dc, Rect box, double radius, Color ice, Color gold, bool dark, bool satin, Theme.Paint ink)
         {
-            Brush face;
-            if (satin)
-            {
-                face = dark
-                    ? Ramp(.4,0,.6,1, Stop(0,Color.FromRgb(73,82,105)), Stop(.5,Color.FromRgb(43,48,66)), Stop(1,Black,.87))
-                    : Ramp(.4,0,.6,1, Stop(0,White),Stop(1,Color.FromRgb(203,215,237)));
-            }
-            else if (dark)
-            {
-                face = Ramp(0,.44,1,.56,
-                    Stop(0,Mix(Color.FromRgb(1,31,36), ink.Sea,.47),.95),
-                    Stop(.35,Mix(Color.FromRgb(21,38,61),ink.Sky,.45),.92),
-                    Stop(.69,Mix(Color.FromRgb(48,37,54),ink.Sun,.77),.97),
-                    Stop(1,ink.Tint));
-            }
-            else face = Ramp(0,.40,1,.60, Stop(0,Mix(White, ink.Sea,.41)),Stop(.52,White,.93),Stop(1,Mix(White,ink.Sun,.48)));
+            Color baseColor=dark?Mix(ink.Base,Black,.42):White;
+            double tint=satin?.32:.30;
+            var face=Ramp(0,.37,1,.63,
+                Stop(0,Mix(baseColor,ice,dark?tint:.46),.93),
+                Stop(.41,Mix(baseColor,ink.Sky,dark?.22:.13),.86),
+                Stop(.73,Mix(baseColor,gold,dark?.23:.18),.87),
+                Stop(1,Mix(baseColor,gold,dark?.45:.46),.95));
             dc.DrawRoundedRectangle(face,null,box,radius,radius);
-            if (!satin)
-            {
-                dc.DrawRoundedRectangle(Pool(White,dark ? .73 : .55,.98,.46,.38,.702),null,box,radius,radius);
-                Edge(dc,box,radius,Fill(White,.031),4.1,.5);
-                Edge(dc,box,radius,Fill(White,.064),2.12,.75);
-            }
-            if (satin)
-                Edge(dc,box,radius,Ramp(0,.4,1,.6,Stop(0,ice,.49),Stop(.95,White,.42)),1.35);
-            else
-                Edge(dc,box,radius,Ramp(0,.40,1,.60,Stop(0,ice), Stop(.27,ink.Sky), Stop(.70,gold), Stop(1,White)),1.68);
+            var rim=dark?Ramp(0,.12,1,.88,Stop(0,ice,.96),Stop(.33,White,.35),
+                Stop(.64,ink.Sky,.26),Stop(.91,gold,.85),Stop(1,White)):
+                Ramp(0,.12,1,.88,Stop(0,ink.Accent,.66),Stop(.31,White,.89),
+                    Stop(.66,ink.Accent,.23),Stop(1,ink.Accent,.45));
+            Edge(dc,box,radius,rim,.91);
         }
 
         static double[] MakeProfile()
         {
             // Four smooth lobes of the source light, sampled once at startup.
             // Distances beyond 1535 were clamped to a zero sample. Pad that
-            // tail through the furthest possible ray (.787 + .118 + .084 +
-            // .052 = 1.041 heights) so the hot loop can index it directly.
+            // tail through the furthest possible ray (.812 + .108 + .069 +
+            // .040 = 1.029 heights) so the hot loop can index it directly.
             // Keep the original float rounding, but promote to double here
             // once rather than at both texture samples of every pixel.
             var field = new double[2176];
             for (int i=0;i<1536;i++)
             {
                 double d = i / 2048.0;
-                field[i] = (float)(.43*Math.Exp(-d*d/.0005) + .27*Math.Exp(-d*d/.0055)
-                    + .21*Math.Exp(-d*d/.044) + .063*Math.Exp(-d*d/.165));
+                field[i] = (float)(.49*Math.Exp(-d*d/.00037) + .23*Math.Exp(-d*d/.0038)
+                    + .174*Math.Exp(-d*d/.026) + .037*Math.Exp(-d*d/.093));
             }
             return field;
         }
@@ -281,14 +260,15 @@ namespace Prism
             if (replaceTexture)
             {
                 field = new WriteableBitmap(width,height,96,96,PixelFormats.Pbgra32,null);
+                publishedTop=0;
                 busySince = 0;
                 replaceTexture = false;
             }
-            intensity = satin ? .074 : dark ? .947 : .42;
+            intensity = satin ? (dark?.285:.23) : dark ? .899 : .47;
             // Beyond this monotone profile distance, even two fully overlapping
             // lobes quantize to alpha zero. Keep two extra samples for rounding.
             radiusLimit=1535;
-            while(radiusLimit>0&&intensity*(Profile[radiusLimit]+.701*Profile[radiusLimit])*288<1)radiusLimit--;
+            while(radiusLimit>0&&intensity*(Profile[radiusLimit]+.601*Profile[radiusLimit])*288<1)radiusLimit--;
             radiusLimit+=2;
             rays[0] = ink.Sea;
             rays[1] = Mix(ink.Sky,White,.21);
@@ -319,10 +299,32 @@ namespace Prism
             }
         }
 
+        // Never wait for WPF on the UI thread. A missed frame is harmless;
+        // after a sustained stall rebuild the texture on the next retained draw.
+        bool TrySurface()
+        {
+            if (field.TryLock(NoWait)) return true;
+            long now=System.Diagnostics.Stopwatch.GetTimestamp();
+            if (busySince == 0) busySince=now;
+            else if (now-busySince >= 2L*System.Diagnostics.Stopwatch.Frequency)
+            {
+                replaceTexture=true;
+                InvalidateVisual();
+            }
+            return false;
+        }
+
         // Keep the original 12 s optical motion and 2:3 harmonic timing.
         void DrawRays()
         {
             if (replaceTexture) return; // The next retained draw binds a new image.
+            // On consecutive misses probe before shading; a blocked compositor
+            // cannot display a new frame. Never hold the fence across the shader.
+            if (busySince != 0)
+            {
+                if (!TrySurface()) return;
+                field.Unlock();
+            }
             int w = field.PixelWidth, h = field.PixelHeight;
             var profile = Profile;
             var opacity = HaloOpacity;
@@ -331,7 +333,7 @@ namespace Prism
             double phase = (time + .54) * Math.PI / 6, rows = h/2048.0;
             var positions=scanY;
             var starts=firstRow;
-            int limit=radiusLimit;
+            int limit=radiusLimit, top=h;
             double quarter=Math.PI*.5;
             var waveA=new Wave(phase*2+.69,6.19/w);
             var waveB=new Wave(phase*3-1.17,3.0/w);
@@ -343,12 +345,12 @@ namespace Prism
             for (int x=0;x<w;x++)
             {
                 double u = (x+.5)/w;
-                double lift = focus < .001 ? 0 : .084*focus*Math.Exp(-(u-hover)*(u-hover)/.028);
-                double y1 = 2048 * (.787 - .118*waveA.Next()
-                    - .084*waveB.Next() - .052*waveC.Next() - lift);
-                double y2 = 2048 * (.825 - .119*waveD.Next()
-                    - .091*waveE.Next() - lift);
-                double second = .52 + .18*waveF.Next();
+                double lift = focus < .001 ? 0 : .061*focus*Math.Exp(-(u-hover)*(u-hover)/.028);
+                double y1 = 2048 * (.812 - .108*waveA.Next()
+                    - .069*waveB.Next() - .04*waveC.Next() - lift);
+                double y2 = 2048 * (.845 - .101*waveD.Next()
+                    - .084*waveE.Next() - lift);
+                double second = .44 + .16*waveF.Next();
                 double m = Math.Max(0, Math.Min(2.9999, u*3.07+.16*waveG.Next()));
                 int j = (int)m;
                 Color a = rays[j], b = rays[j+1];
@@ -357,6 +359,7 @@ namespace Prism
                 int first=Math.Max(0,(int)((Math.Min(y1,y2)-limit)*rows));
                 for(int y=starts[x];y<first;y++)target[y*w+x]=0;
                 starts[x]=first;
+                if(first<top)top=first;
                 for (int y=first, p=x+first*w; y<h; y++,p+=w)
                 {
                     double py=positions[y];
@@ -386,25 +389,16 @@ namespace Prism
             }
             // A single contiguous Pbgra32 copy avoids WritePixels(Array)'s
             // per-frame pinning wrapper. Keep the WPF lock short.
-            // The compositor can keep the previous frame indefinitely. Never
-            // block the shared Dock / Files dispatcher waiting for it.
-            if (!field.TryLock(NoWait))
-            {
-                long now = System.Diagnostics.Stopwatch.GetTimestamp();
-                if (busySince == 0) busySince = now;
-                else if (now - busySince >= 2L * System.Diagnostics.Stopwatch.Frequency)
-                {
-                    // Keep the last image visible until OnRender can replace it.
-                    replaceTexture = true;
-                    InvalidateVisual();
-                }
-                return;
-            }
+            if (!TrySurface()) return;
             try
             {
                 busySince = 0;
-                Marshal.Copy(target, 0, field.BackBuffer, target.Length);
-                field.AddDirtyRect(new Int32Rect(0,0,w,h));
+                // Include the last *published* rows even if several earlier draws
+                // missed the lock. Restoring this range also clears a moving halo.
+                int y=Math.Min(top,publishedTop), offset=y*w;
+                Marshal.Copy(target,offset,IntPtr.Add(field.BackBuffer,offset*4),target.Length-offset);
+                field.AddDirtyRect(new Int32Rect(0,y,w,h-y));
+                publishedTop=top;
             }
             finally { field.Unlock(); }
         }

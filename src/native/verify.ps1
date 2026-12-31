@@ -16,6 +16,7 @@ try{
         if($result){throw "$name failed with $result"}
     }
     Invoke-PrismCheck ProductTest
+    Invoke-PrismCheck OpticsTest
     Invoke-PrismCheck ShowcaseTest
     Invoke-PrismCheck ResourceTest
     Invoke-PrismCheck DockCostTest

@@ -39,7 +39,9 @@ namespace Prism {
       var it=items[j];var pin=Read<TaskPin>(it,"Pin");if(pin==null)continue;
       var mark=Read<FrameworkElement>(it,"Mark");var running=host.Tasks.Where(pin.Matches).ToArray();
       bool on=running.Length!=0&&hot.GetValue(dock)!=it&&(hot.GetValue(dock)!=null||!running.Any(x=>x.Handle==host.Active));
-      if((mark.Visibility==Visibility.Visible)!=on||mark.Width!=(running.Length>0&&running.All(x=>x.Minimized)?12:4))
+      // Include the one-unit keyline around the 4/12 unit centre.
+      if((mark.Visibility==Visibility.Visible)!=on||mark.Height!=5||
+         mark.Width!=(running.Length>0&&running.All(x=>x.Minimized)?13:5))
        throw new Exception("stale marker "+j+" allMin="+allMin);
      }
     }

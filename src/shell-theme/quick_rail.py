@@ -24,8 +24,6 @@ def rail(theme, compact=False):
                 (.65,blend(bg,right,.045),244),(1,blend(bg,right,.168),255))
     rim=brush((0,left,174),(.3,ice,92),(.53,paper,37),(.85,right,114),(1,gold,227),
               axis='0,.18 1,.87')
-    veil=brush((0,WHITE,28 if dark else 153),(.2,WHITE,3),(.48,bg,0),
-               (.86,sky,19),(1,WHITE,56 if dark else 163),axis='0,0 0,1')
     # Two independently curved filaments fade through the middle. The outer
     # diffuse passes avoid a hard straight line across the middle of the rail.
     wave=brush((0,left,232),(.21,ice,206),(.55,sky,49),(.79,right,215),(1,gold,255))
@@ -48,16 +46,16 @@ def rail(theme, compact=False):
             +glide('Current','TranslateX',-32,31,3.74)+glide('Current','SkewY',-1.7,1.16,2.82)
             +glide('Undertone','TranslateX',32,-30,4.43)+glide('Undertone','TranslateY',1.2,-2.1,2.35)
             +'</Storyboard></BeginStoryboard></EventTrigger></Grid.Triggers>')
-    beams=layer('Current',''.join(stroke(d,w,wave,a) for w,a in [(13,.098),(8,.14),(4,.24),(2,.35)])
-                +stroke(d,.94,line,.98))
-    beams+=layer('Undertone',stroke(e,4,wave,.16)+stroke(e,.8,line,.62))
+    beams=layer('Current',''.join(stroke(d,w,wave,a) for w,a in [(7,.16),(3,.35)])
+                +stroke(d,1.04,line,.98))
+    beams+=layer('Undertone',stroke(e,3,wave,.12)+stroke(e,.75,line,.54))
     ball=brush((0,blend(bg,left,.59),255),(.19,blend(left,bg,.21),255),
                (.47,blend(sky,bg,.54),255),(.79,blend(right,bg,.16),255),
                (1,gold,255),axis='0,.48 1,.53')
     ring=brush((0,ice,255),(.28,paper,246),(.56,sky,145),(.84,gold,255),
                (1,paper,255),axis='0,.21 1,.8')
-    glint=brush((0,WHITE,154),(.28,WHITE,20),(.57,WHITE,0),
-                (.92,WHITE,57),(1,WHITE,134),axis='.4,0 .54,1')
+    glint=brush((0,WHITE,98),(.34,WHITE,10),(.65,WHITE,0),
+                (1,WHITE,48),axis='.18,0 .82,1')
     # Windows drives the visual states. The glow eases up only while pointing
     # or dragging. The thumb remains centred on the actual system value.
     states=('<VisualStateManager.VisualStateGroups><VisualStateGroup x:Name="CommonStates">'
@@ -77,29 +75,30 @@ def rail(theme, compact=False):
         beams=('<Canvas Width="244" Height="32"><Canvas.RenderTransform>'
             '<CompositeTransform x:Name="GlintShift" CenterX="122" ScaleX="1.2"/>'
             '</Canvas.RenderTransform>'+beams+'</Canvas>')
+    # Thin only the visible track and lens. HorizontalTemplate and the
+    # native Thumb retain their full height, endpoint travel and pointer area.
+    thickness, thumb, pad = (24,22,3) if compact else (34,32,5)
+    inset = 2 if compact else 3
+    radius = thickness//2-inset
     template=''.join((
         '<ControlTemplate TargetType="Slider"><Grid Background="Transparent">',states,motion,
         '<Grid x:Name="SliderContainer" Background="Transparent" Control.IsTemplateFocusTarget="True">',
-        '<Grid x:Name="HorizontalTemplate" Height="34" VerticalAlignment="Center">',
+        f'<Grid x:Name="HorizontalTemplate" Height="{thickness}" VerticalAlignment="Center">',
         '<Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>',
         '<ColumnDefinition Width="*"/></Grid.ColumnDefinitions>',
-        '<Grid Grid.ColumnSpan="3" CornerRadius="17" BorderThickness="1" IsHitTestVisible="False">',
+        f'<Grid Grid.ColumnSpan="3" Margin="0,{inset},0,{inset}" CornerRadius="{radius}" ',
+        'BorderThickness="1" IsHitTestVisible="False">',
         tag('Grid.Background',glass), tag('Grid.BorderBrush',rim),
-        '<Rectangle>',tag('Rectangle.Fill',veil),'</Rectangle>',
-        '<Viewbox x:Name="Light" Stretch="Fill" Opacity=".79"><Canvas Width="244" Height="32">',
+        '<Viewbox x:Name="Light" Stretch="Fill" Opacity=".84"><Canvas Width="244" Height="32">',
         '<Canvas.Clip><RectangleGeometry Rect="0,0,244,32"/></Canvas.Clip>',
         beams,'</Canvas></Viewbox></Grid>',
         '<Rectangle x:Name="HorizontalTrackRect" Fill="Transparent" Grid.ColumnSpan="3"/>',
         '<Rectangle x:Name="HorizontalDecreaseRect" Fill="Transparent"/>',
-        '<Thumb x:Name="HorizontalThumb" Grid.Column="1" Width="32" Height="32" ',
+        f'<Thumb x:Name="HorizontalThumb" Grid.Column="1" Width="{thumb}" Height="{thumb}" ',
         'DataContext="{TemplateBinding Value}" AutomationProperties.AccessibilityView="Raw">',
         '<Thumb.Template><ControlTemplate TargetType="Thumb">',
-        '<Grid Background="Transparent" Padding="3"><Ellipse StrokeThickness="1.1">',
+        f'<Grid Background="Transparent" Padding="{pad}"><Ellipse StrokeThickness="1">',
         tag('Ellipse.Fill',ball),tag('Ellipse.Stroke',ring),'</Ellipse>',
         '<Ellipse Margin="1">',tag('Ellipse.Fill',glint),'</Ellipse></Grid>',
         '</ControlTemplate></Thumb.Template></Thumb></Grid></Grid></Grid></ControlTemplate>'))
-    if compact:
-        template=template.replace('Height="34"','Height="24"').replace('CornerRadius="17"','CornerRadius="12"')
-        template=template.replace('Grid.Column="1" Width="32" Height="32"','Grid.Column="1" Width="22" Height="22"')
-        template=template.replace('Padding="3"','Padding="2"')
     return template

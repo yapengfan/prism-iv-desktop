@@ -42,7 +42,7 @@ namespace Prism {
         public readonly int Palette,Frost;
         public readonly bool Night,Duo;
         public readonly Color Sea,Sky,Sun,Tint,Pearl,Base,Accent;
-        public readonly Brush Text,Muted,Hover,Line,Row,Select,Rim;
+        public readonly Brush Text,Muted,Hover,Line,Row,Select,Rim,IconBed,IconShade,IconPaper;
         public Paint(int index,bool dark,int frost,bool duo){
             Palette=index;Night=dark;Frost=frost;Duo=duo;
             var p=Art.Palettes[index];
@@ -55,15 +55,21 @@ namespace Prism {
             Pearl=c[0];Base=dark?c[3]:c[0];
             Accent=dark?Blend(Sea,Colors.White,.54):Blend(c[2],c[3],.68);
             Text=B(Hex(dark?"f5f6fb":"161b24"));Muted=B(Hex(dark?"bec5d1":"475163"));
-            Hover=B(dark?Colors.White:Hex("202438"),dark?.120:.075);
-            Line=B(dark?Colors.White:Hex("292b3e"),dark?.13:.15);
-            Row=B(dark?Blend(Hex("343e50"),Sea,.20):Blend(Hex("d6e7f2"),Sea,.15),.92);
-            Color backdrop=Blend(Base,dark?Hex("778793"):Colors.White,dark?.28:.65);
-            var b=new LinearGradientBrush(Blend(backdrop,Sea,dark?.25:.26),Blend(backdrop,Sun,dark?.27:.27),9);
-            b.GradientStops.Add(new GradientStop(Blend(backdrop,dark?Colors.White:Sky,dark?.115:.23),.53));
+            // Keep the reflected colours in the rim and in active controls.
+            // Quiet, slightly cool selection fills work even over a busy backdrop.
+            Color ink=dark?Colors.White:Hex("182037");
+            Hover=B(ink,dark?.078:.056);
+            Line=B(ink,dark?.10:.115);
+            Row=B(dark?Blend(Hex("28313E"),Sea,.14):Blend(Hex("DDE8F1"),Sea,.105),.95);
+            var bed=dark?Blend(Base,Hex("8593A5"),.29):Blend(Base,Hex("B8C5D7"),.54);
+            var b=new LinearGradientBrush(Blend(bed,Sea,dark?.145:.105),Blend(bed,Sun,dark?.077:.045),8);
+            b.GradientStops.Add(new GradientStop(Blend(bed,Sky,dark?.105:.083),.54));
             b.Freeze();Select=b;
-            b=new LinearGradientBrush(Colors.White,dark?Sun:Sea,15){Opacity=dark?.28:.56};
+            b=new LinearGradientBrush(ink,dark?Sky:Accent,22){Opacity=dark?.165:.20};
             b.Freeze();Rim=b;
+            IconBed=B(dark?Blend(Colors.White,Sky,.23):Accent,dark?.083:.064);
+            IconShade=B(Hex("242A33"),.94);
+            IconPaper=B(Hex("F2F5FB"),.96);
         }
     }
     static Paint paint;

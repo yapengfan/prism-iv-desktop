@@ -29,26 +29,17 @@ namespace Prism
             public Face(int index,Func<bool> active,string glyph)
             {
                 this.active=active;
-                Width=Height=13;
+                Width=Height=12;
                 IsHitTestVisible=false;
                 UseLayoutRounding=false;
                 highContrast=SystemParameters.HighContrast;
                 var color=tones[index];
-                // Color is semantic; only the bevel borrows a hint of the palette.
-                Brush Lens(Color baseColor)
-                {
-                    var b=new LinearGradientBrush {StartPoint=new Point(.35,0),EndPoint=new Point(.56,1)};
-                    b.GradientStops.Add(new GradientStop(Theme.Blend(baseColor,Colors.White,.42),0));
-                    b.GradientStops.Add(new GradientStop(baseColor,.37));
-                    b.GradientStops.Add(new GradientStop(Theme.Blend(baseColor,Colors.Black,.08),.8));
-                    b.GradientStops.Add(new GradientStop(Theme.Blend(baseColor,Theme.Pearl,.28),1));
-                    b.Freeze();return b;
-                }
-                pigment=Lens(color);
-                neutral=Lens(Theme.Dark?Theme.Hex("8f99a5"):Theme.Hex("9ba4ae"));
-                var rim=new LinearGradientBrush(Colors.White,Theme.Dark?Theme.Sea:Theme.Hex("778593"),85);
-                rim.Opacity=Theme.Dark?.60:.65;rim.Freeze();
-                lens=new Ellipse{Stroke=highContrast?SystemColors.WindowTextBrush:rim,StrokeThickness=.75};
+                // Semantic traffic lights share the same 24 x 28 target.
+                // Keep the highlight inside the colour, with no raised bezel.
+                pigment=Theme.B(color);
+                neutral=Theme.B(Theme.Dark?Theme.Hex("8f99a5"):Theme.Hex("9ba4ae"));
+                lens=new Ellipse{Stroke=highContrast?SystemColors.WindowTextBrush:
+                    Theme.B(Theme.Dark?Colors.White:Colors.Black,Theme.Dark?.17:.14),StrokeThickness=highContrast?1:.68};
                 Children.Add(lens);
                 Brush ink=highContrast?SystemColors.WindowTextBrush:Theme.B(Theme.Hex("182228"),.94);
                 if(glyph==null&&index==2)

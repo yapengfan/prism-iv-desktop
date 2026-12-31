@@ -109,6 +109,8 @@ namespace Prism {
    proximity.Interval=TimeSpan.FromMilliseconds(35);
    proximity.Start();Pose();ScanEdge();
   }
+  // Sensor and glint are anchored to the painted edge, not the larger hit area.
+  double FilmInset=>(DeckHeight-FilmHeight)*.5*sz;
   void InstallFace(double glassHeight,bool revealing){
    var surface=new Viewbox{Child=deck,Stretch=Stretch.Fill};
    if(!Theme.Edge){
@@ -126,7 +128,7 @@ namespace Prism {
    line.GradientStops.Add(new GradientStop(Theme.Tint,.52));
    line.GradientStops.Add(new GradientStop(Theme.Sun,.79));
    line.GradientStops.Add(new GradientStop(Colors.Transparent,1));line.Freeze();
-   glint=new Border{Height=1.6,Width=Math.Min(328,Width*.72),Margin=new Thickness(0,1.5,0,0),
+   glint=new Border{Height=1.6,Width=Math.Min(328,Width*.72),Margin=new Thickness(0,FilmInset+1.5,0,0),
       Background=line,VerticalAlignment=VerticalAlignment.Top,IsHitTestVisible=false};
    film.Children.Add(glint);clip.Children.Add(film);Content=clip;Place();
    // A reveal can start inside ScanEdge or a file drag. Keep its dwell,
@@ -139,7 +141,7 @@ namespace Prism {
   }
   void Pose(){
    if(rise==null)return;
-   rise.Y=(Height-EdgeSensor.Rim)*(1-openness);
+   rise.Y=(Height-EdgeSensor.Rim-FilmInset)*(1-openness);
    glint.Opacity=.80*Math.Max(0,1-openness*4);
    // No inert, invisible band over application controls while tucked away.
    bool block=!raised||openness<.88;

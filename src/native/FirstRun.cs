@@ -169,7 +169,7 @@ namespace Prism {
    timer.Stop();
    if(backdrop==null||ink.Palette!=Choice.Ink.Palette||ink.Night!=Choice.Ink.Night)backdrop=Studio(Choice.Ink);
    ink=Choice.Ink;
-   Header("2.3.4",Choice.Radius);
+   Header("2.3.5",Choice.Radius);
    Text(preview?"预览桌面效果":reapply?"切换桌面预设":"选择桌面预设",36,67,26,ink.Text,true);
    Modes();PreviewStage();Palette();
    bool light=!Choice.Dock,full=Choice.Mode==PresetMode.Complete;
@@ -253,13 +253,13 @@ namespace Prism {
     return;
    }
    // Same drawing code as the working Dock, with a fixed set of original icons.
-   double height=72*Choice.Scale/100d;
+   double height=63*Choice.Scale/100d;
    rail=new Glass("dock",height/2,ink){Width=570,Height=height};
    Add(rail,27,67-height/2);
-   var lens=new Glass("thumb",13,ink){Width=44,Height=44};
+   var lens=new Glass("thumb",10,ink){Width=36,Height=36};
    string[] icons={"files","grid","search","overview","globe","notes","music","prism","up","desktop","trash"};
    const int first=67,pitch=40;
-   Add(lens,first+active*pitch-22,45);
+   Add(lens,first+active*pitch-18,49);
    for(int i=0;i<icons.Length;i++)Add(UI.Icon(icons[i],22,ink.Text,ink),first+pitch*i-11,56);
    Add(new Border{Width=1,Height=21,Background=ink.Line},493,56.5);
    Add(UI.Icon("wifi",17,ink.Text,ink),511,58.5);Add(UI.Icon("sliders",17,ink.Text,ink),536,58.5);
@@ -267,7 +267,7 @@ namespace Prism {
    void Select(double x){
     int key=(int)Math.Round((x-first)/pitch);
     if(key<0||key>=icons.Length||key==active)return;
-    active=key;Canvas.SetLeft(lens,first+active*pitch-22);
+    active=key;Canvas.SetLeft(lens,first+active*pitch-18);
    }
    sample.MouseMove+=(s,e)=>Select(e.GetPosition(sample).X);
    sample.MouseLeftButtonDown+=(s,e)=>Select(e.GetPosition(sample).X);

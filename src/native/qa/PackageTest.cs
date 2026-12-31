@@ -58,7 +58,7 @@ namespace Prism {
   // The packager has already compared every entry with its local build
   // input. Still enforce the exact file list before opening anything.
   static int Archive(string file){
-   const string root="Prism-IV-Desktop-v2.3.4";
+   const string root="Prism-IV-Desktop-v2.3.5";
    string[] names={"Prism.exe","使用说明.txt","RECOVERY.md","PRIVACY.md","THIRD_PARTY_NOTICES.md","LICENSE"};
    string stage=Path.Combine(Path.GetTempPath(),"Prism 解压 (x64) "+Guid.NewGuid().ToString("N"));
    if(Directory.Exists(stage)||File.Exists(stage))return 2;

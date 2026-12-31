@@ -105,16 +105,11 @@ namespace Prism
         {
             if(pin==null && task==null)return fallback;
             var host=new Grid{Width=size,Height=size,IsHitTestVisible=false};
-            bool dark=Theme.Dark;
-            Color glow=dark?Colors.White:Theme.Accent;
-            Color fade(Color c,byte a){ c.A=a;return c; }
-            var film=new LinearGradientBrush(fade(Colors.White,dark?(byte)53:(byte)247),fade(glow,20),78);
-            film.GradientStops.Add(new GradientStop(fade(Theme.Sky,dark?(byte)22:(byte)18),.55));
-            var lip=new LinearGradientBrush(fade(Theme.Sea,134),fade(Theme.Sun,122),48);
-            lip.GradientStops.Add(new GradientStop(fade(glow,98),.33));
-            lip.GradientStops.Add(new GradientStop(fade(glow,dark?(byte)40:(byte)62),.68));
-            var plate=new Border{CornerRadius=new CornerRadius(size*.28),
-                Background=film,BorderBrush=lip,BorderThickness=new Thickness(.78)};
+            // One silhouette, regardless of artwork. A full-bleed tile is
+            // already a surface; it replaces the plate rather than covering it.
+            var paint=Theme.Ink;
+            var plate=new Border{CornerRadius=new CornerRadius(size*.262),Margin=new Thickness(size*.026),
+                Background=paint.IconBed};
             host.Children.Add(plate);
             void apply(BitmapSource src)
             {
@@ -124,19 +119,17 @@ namespace Prism
                     return;
                 }
                 var shape=shapes.GetValue(src,_=>new Shape());
-                // Maintain contrast for white-on-transparent and black-on-
-                // transparent marks even when the light band passes behind.
-                if(shape.Light)plate.Background=new LinearGradientBrush(Theme.Hex("3C4850"),Theme.Hex("1B232C"),75);
-                if(shape.Dark)plate.Background=new LinearGradientBrush(Theme.Hex("FFFFFF"),Theme.Hex("DAE5ED"),75);
                 if(shape.Tile)
                 {
-                    // Round only the homogeneous background of a filled tile.
-                    host.Children.Add(new Border{CornerRadius=new CornerRadius(size*.235),
-                        Margin=new Thickness(size*.045),Background=new ImageBrush(src){Stretch=Stretch.Uniform}});
-                    RenderOptions.SetBitmapScalingMode(host,BitmapScalingMode.HighQuality);
+                    plate.Background=new ImageBrush(src){Stretch=Stretch.Uniform};
+                    RenderOptions.SetBitmapScalingMode(plate,BitmapScalingMode.HighQuality);
                     return;
                 }
-                double side=size*(shape.Light||shape.Dark?.77:.84);
+                // Only monochrome marks need a stronger ground. Preserve
+                // the real image's alpha, scale and aspect ratio in all cases.
+                if(shape.Light)plate.Background=paint.IconShade;
+                if(shape.Dark)plate.Background=paint.IconPaper;
+                double side=size*(shape.Light||shape.Dark?.77:.855);
                 var icon=new Image{Source=src,Width=side,Height=side,Stretch=Stretch.Uniform};
                 RenderOptions.SetBitmapScalingMode(icon,BitmapScalingMode.HighQuality);
                 host.Children.Add(icon);

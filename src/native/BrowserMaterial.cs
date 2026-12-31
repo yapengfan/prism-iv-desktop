@@ -57,7 +57,7 @@ namespace Prism {
     Loaded+=(s,e)=>{ApplyMaterial();Recoat();};
   }
   double FrameRadius=>Immersive||WindowState==WindowState.Maximized?0:Theme.Radius<=0?0:Theme.Radius<=6?4:8;
-  Glass Coating()=>new Glass(nativeGlass?"finder":"paper",FrameRadius);
+  Glass Coating()=>new Glass(nativeGlass?"finder":"paper",FrameRadius){FlushEdges=Immersive||WindowState==WindowState.Maximized};
   void Recoat(){
     if(root==null||root.Children.Count==0)return;
     root.Children.RemoveAt(0);root.Children.Insert(0,Coating());ClipSurface();

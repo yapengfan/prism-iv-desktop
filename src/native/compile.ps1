@@ -38,4 +38,11 @@ try{
   if($base){New-Item -ItemType Directory -Path $base -Force | Out-Null}
   & "$env:ProgramFiles\dotnet\dotnet.exe" exec $compiler @compilerArgs @Files
   if($LASTEXITCODE){throw "Build failed ($LASTEXITCODE)"}
+  # A locked laptop can expose no active display. Limit offscreen rendering
+  # to QA executables, never Prism.exe, the packaged app or a global setting.
+  if($Main -match '^Prism\.\w+Test$' -and $base -in @('qa','.\qa')){
+    $switch='Switch.System.Windows.Media.ShouldRenderEvenWhenNoDisplayDevicesAreAvailable=true'
+    $config='<configuration><runtime><AppContextSwitchOverrides value="'+$switch+'"/></runtime></configuration>'
+    [IO.File]::WriteAllText((Join-Path $PSScriptRoot "$Out.config"),$config,[Text.Encoding]::ASCII)
+  }
 }finally{Pop-Location}

@@ -1,7 +1,8 @@
-Prism IV Desktop  2.3.4
+Prism IV Desktop  2.3.5
 Windows 11 x64   ·   中文界面   ·   免安装
 
-2.3.4 保留 Windows 文件夹入口。Prism 文件可通过 Dock 或命令行独立打开。
+2.3.5 更新了窗口轮廓、图标和控制中心。Dock 的玻璃更薄，按钮保留原有点击范围。
+双击文件夹和 Win+E 沿用 Windows 设置。Prism 文件可通过 Dock 或命令行独立打开。
 升级前请等待文件操作完成，关闭文件窗口，再从托盘退出旧版。
 
 使用前请留意
@@ -11,7 +12,7 @@ Windows 11 x64   ·   中文界面   ·   免安装
 
 首次使用
 
-1. 请从 GitHub 的 v2.3.4 发布页获取便携版。此版本未做 Authenticode 签名。
+1. 请从 GitHub 的 v2.3.5 发布页获取便携版。此版本未做 Authenticode 签名。
    用 PowerShell 的 Get-FileHash 命令核对 ZIP 的 SHA-256 与发布页一致。
    如果来源不明、校验失败或你不信任发布者，请勿运行。
 2. 将整个文件夹解压到自己账户下可写的本地固定磁盘目录。
@@ -62,9 +63,9 @@ Windows 11 x64   ·   中文界面   ·   免安装
 设置、应用位置和恢复数据保存在程序目录。不要公开分享这个目录或备份。
 已知边界、构建方式、问题反馈和对应源码见下方链接。
 
-https://github.com/yapengfan/prism-iv-desktop/tree/v2.3.4
-https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.4
-https://github.com/yapengfan/prism-iv-desktop/blob/v2.3.4/docs/COMPATIBILITY.md
+https://github.com/yapengfan/prism-iv-desktop/tree/v2.3.5
+https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.5
+https://github.com/yapengfan/prism-iv-desktop/blob/v2.3.5/docs/COMPATIBILITY.md
 https://github.com/yapengfan/prism-iv-desktop/issues
 
 Copyright (c) 2026 yapengfan and Prism IV Desktop contributors

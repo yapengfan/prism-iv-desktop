@@ -1,15 +1,17 @@
 <picture>
   <source media="(max-width: 640px)" srcset="docs/media/cover-compact.png">
-  <img src="docs/media/cover.png" width="100%" alt="Prism IV Desktop 2.3.4。黑曜缎面深色的控制中心和玻璃 Dock。">
+  <img src="docs/media/cover.png" width="100%" alt="Prism IV Desktop 2.3.5。黑曜缎面深色的控制中心和玻璃 Dock。">
 </picture>
 
 <p align="center">
-  <strong><a href="https://github.com/yapengfan/prism-iv-desktop/releases/download/v2.3.4/Prism-IV-Desktop-v2.3.4-win-x64.zip">下载便携版</a></strong>&nbsp; · &nbsp;<a href="https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.4">发布说明</a>&nbsp; · &nbsp;<a href="docs/GALLERY.md">预览</a>&nbsp; · &nbsp;<a href="docs/RECOVERY.md">恢复</a>
+  <strong><a href="https://github.com/yapengfan/prism-iv-desktop/releases/download/v2.3.5/Prism-IV-Desktop-v2.3.5-win-x64.zip">下载便携版</a></strong>&nbsp; · &nbsp;<a href="https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.5">发布说明</a>&nbsp; · &nbsp;<a href="docs/GALLERY.md">预览</a>&nbsp; · &nbsp;<a href="docs/RECOVERY.md">恢复</a>
 </p>
 
 **Prism IV Desktop** 为 Windows 11 x64 提供玻璃 Dock、窗口总览和文件管理器。回到桌面时 Dock 常显，窗口最大化时自动收起，鼠标靠近底边即可唤出。
 
-**2.3.4 让 Prism 文件独立运行。** 从 Dock 或控制中心打开 Prism 文件。双击文件夹、Win+E、浏览器下载及其他应用的「在文件夹中显示」沿用 Windows 设置。图片和视频保留系统原生缩略图。[从旧版升级](docs/RECOVERY.md)时请先保留原目录和备份。
+**2.3.5 为窗口和图标减轻了视觉负担。** 文件窗口采用单线轮廓，最大化时收起边线。Dock 保留原有点击范围，收窄玻璃和流光。控制中心用短线标记当前页，各项开关配有独立图标。
+
+从 Dock 或控制中心打开独立的 Prism 文件。双击文件夹、Win+E、浏览器下载及其他应用的「在文件夹中显示」沿用 Windows 设置。图片和视频保留系统原生缩略图。[从旧版升级](docs/RECOVERY.md)时请先保留原目录和备份。
 
 ## 选择你的桌面
 
@@ -29,7 +31,7 @@
 
 ## 开始使用
 
-1. 下载 `win-x64.zip`，核对 [SHA-256](https://github.com/yapengfan/prism-iv-desktop/releases/download/v2.3.4/SHA256SUMS.txt)。2.3.4 正式版使用简体中文界面，**程序未签名**。将压缩包完整解压到当前账户可写的本地空目录。
+1. 下载 `win-x64.zip`，核对 [SHA-256](https://github.com/yapengfan/prism-iv-desktop/releases/download/v2.3.5/SHA256SUMS.txt)。2.3.5 正式版使用简体中文界面，**程序未签名**。将压缩包完整解压到当前账户可写的本地空目录。
 2. 双击 `Prism.exe`。用配色名称两侧的箭头浏览，日月按钮切换明暗。按 Esc 取消。已有另一份 Prism 在运行时，只能预览。你也可以主动运行 `.\Prism.exe --preview`。
 3. 选好预设后点击右下角按钮。推荐和完整桌面会启用兼容窗口圆角与桌面选中描边。Dock 暂时隐藏主屏任务栏，正常退出时恢复。单击托盘中的 Prism 图标或再次打开程序进入控制中心。
 
@@ -39,7 +41,7 @@
 <summary>在 PowerShell 中核对下载包</summary>
 
 ```powershell
-Get-FileHash .\Prism-IV-Desktop-v2.3.4-win-x64.zip -Algorithm SHA256
+Get-FileHash .\Prism-IV-Desktop-v2.3.5-win-x64.zip -Algorithm SHA256
 ```
 
 请将结果与校验文件中同名 ZIP 的一行比较。校验失败或来源不明时请勿运行。
@@ -91,6 +93,6 @@ Copyright © 2026 yapengfan and Prism IV Desktop contributors · [GNU GPL v3.0 o
 
 ## English quick start
 
-Prism IV Desktop is a portable glass Dock, window overview and file manager for Windows 11 x64. The interface is in Simplified Chinese. Download the [unsigned 2.3.4 release](https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.4), check the ZIP against `SHA256SUMS.txt`, then extract it to a writable folder. Run `Prism.exe --preview` to try all three presets and 15 palettes without applying changes.
+Prism IV Desktop is a portable glass Dock, window overview and file manager for Windows 11 x64. The interface is in Simplified Chinese. Download the [unsigned 2.3.5 release](https://github.com/yapengfan/prism-iv-desktop/releases/tag/v2.3.5), check the ZIP against `SHA256SUMS.txt`, then extract it to a writable folder. Run `Prism.exe --preview` to try all three presets and 15 palettes without applying changes.
 
 Light keeps the Windows taskbar. Recommended starts with Obsidian Satin and a 90% edge-hiding Dock. Complete adds an optional setup guide. Run `Prism.exe --files-show` for files only. Windows keeps folder handling, Win+E and browser downloads. Sign-in startup and Windhawk sync are opt-in. The file manager runs in a separate process and uses Windows thumbnails for local images and videos. File operations affect real data. Close file windows separately after transfers finish. Use `Prism.exe --restore` from the same folder before removal, and keep backups until recovery succeeds.

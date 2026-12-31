@@ -29,9 +29,9 @@ def quick_settings(scheme, add, paint):
     # a second copy can end at the page break. Paint the full-height parent
     # exactly once. Keep the footer and paginated panels optically open.
     paint['QuickGlass'] = glaze(
-        (0, left, 45 if dark else 66), (.17, sky, 18 if dark else 30),
+        (0, left, 32 if dark else 58), (.24, sky, 13 if dark else 24),
         (.48, base, 7), (.78, right, 12 if dark else 23),
-        (.96, right, 26 if dark else 44), (1, WHITE, 47 if dark else 124),
+        (1, right, 28 if dark else 48),
         direction='0,0 1,1')
     add('Grid#L1Grid','Background:=$QuickGlass','CornerRadius=15',
         'BorderThickness=0','BorderBrush=Transparent')
@@ -42,8 +42,8 @@ def quick_settings(scheme, add, paint):
         'BorderBrush=Transparent','BorderThickness=0')
     # Network, Bluetooth and audio share the secondary frame. Let Windows
     # retain its controls, password fields, pairing and connection state.
-    paint['PrismDetail'] = glaze((0,WHITE,31 if dark else 89),
-        (.06,left,11),(.42,base,18),(.91,right,10),(1,WHITE,24 if dark else 77))
+    paint['PrismDetail'] = glaze((0,left,22 if dark else 36),
+        (.42,base,12),(1,right,17 if dark else 31),direction='0,0 1,1')
     add('ControlCenter.FrameWithContentChanged#L2Frame, '
         'QuickActions.ControlCenter.FrameWithContentChanged#L2Frame',
         'CornerRadius=15', 'Background:=$PrismDetail')
@@ -54,8 +54,8 @@ def quick_settings(scheme, add, paint):
     def key(lift, down=False):
         body=blend(base,pole,lift)
         a,b=(right,left) if down else (left,right)
-        return glaze((0,blend(body,a,.08),222),(.24,body,204),
-                     (.68,blend(body,base,.26),218),(1,blend(body,b,.10),230),
+        return glaze((0,blend(body,a,.058),219),(.51,body,207),
+                     (1,blend(body,b,.07),223),
                      direction='0,0 1,1' if down else '0,.12 1,.88')
     paint['QuickKey']=key(.067 if dark else .042)
     paint['QuickHover']=key(.136 if dark else .09)
@@ -66,7 +66,7 @@ def quick_settings(scheme, add, paint):
             return blend(c,pole,amount if dark else amount+.26)
         return glaze((0,tint(left,lift+.08),255),
                      (.19,tint(left,lift),255),
-                     (.53,tint(blend(sky,base,.29 if dark else .08),lift-.06),255),
+                     (.53,tint(blend(sky,base,.20 if dark else .08),lift-.04),255),
                      (.82,tint(right,lift),255),
                      (1,tint(right,lift+.16),255),
                      direction='0,.7 1,.28' if down else '0,.43 1,.6')
@@ -78,11 +78,11 @@ def quick_settings(scheme, add, paint):
     pearl=blend(sky,pole,.76)
     paint['QuickHair']=glaze((0,pearl,61),(.37,pearl,18),(.69,edge_b,25),
                              (1,pearl,64),direction='0,0 1,1')
-    paint['QuickRim']=glaze((0,edge_a,234),(.14,pearl,210),(.43,edge_a,82),
-                            (.7,edge_b,118),(.9,pearl,242),(1,edge_b,219),
+    paint['QuickRim']=glaze((0,edge_a,187),(.24,pearl,109),(.52,edge_a,62),
+                            (.82,edge_b,101),(1,pearl,195),
                             direction='0,.14 1,.86')
-    paint['QuickRimIn']=glaze((0,pearl,67),(.46,edge_a,91),(.78,edge_b,184),
-                              (1,pearl,250),direction='0,0 1,1')
+    paint['QuickRimIn']=glaze((0,pearl,49),(.46,edge_a,68),(.78,edge_b,139),
+                              (1,pearl,198),direction='0,0 1,1')
     from quick_switch import switches
     switches(add, paint)
 
@@ -102,7 +102,7 @@ def quick_settings(scheme, add, paint):
 def build(scheme):
     """Return one flat Windhawk settings mapping for a palettes.Scheme."""
     # Import lazily so palettes can register this builder during module load.
-    from palettes import Surfaces, blend, gradient
+    from palettes import Surfaces, gradient
     from compile import flat
 
     model = {'theme': '', 'controlStyles': []}
@@ -111,25 +111,13 @@ def build(scheme):
     night = scheme.dark
     base = scheme.base
     white = 'FFFFFF'
-    shade = scheme.p['dark']
-    cold, warm = scheme.sea, scheme.sun
-    neutral = blend(base, white if night else shade, .065 if night else .056)
-    # A raised button can sit on the brightest portion of the inner bevel.
-    # Attenuate these two layers locally to protect small labels on pale glass.
-    if night:
-        for key, alpha in (('PrismSheet', .66), ('PrismPick', .72)):
-            paint[key] = re.sub(r'Opacity="[^"]+"', f'Opacity="{alpha}"', paint[key], count=1)
     tint = .86 if night else .88
     paint['PrismCenter'] = (
         f'<WindhawkBlur BlurAmount="24" TintColor="#{base}" '
         f'TintOpacity="{tint}" TintSaturation="0.86" '
         f'NoiseOpacity="0.012" FallbackColor="#{base}"/>'
     )
-    paint['PrismCard'] = gradient(
-        (0, '#' + blend(neutral, cold, .075)),
-        (.32, '#' + neutral), (.72, '#' + neutral),
-        (1, '#' + blend(neutral, warm, .062)),
-        direction='0,0 1,0.83', opacity=.85)
+    paint['PrismCard'] = paint['PrismSheet']
     # A short, bright specular line across the leading edge of the header.
     paint['PrismCrown'] = gradient(
         (0, '#'+('23' if night else '95')+white),
@@ -143,8 +131,7 @@ def build(scheme):
         scheme.request, 'Background:=$PrismCenter', 'CornerRadius=16',
         'BorderThickness=1', 'BorderBrush:=$PrismRim')
     add('Grid#MediaTransportControlsRoot',
-        'Background:=$PrismSheet', 'CornerRadius=15',
-        'BorderThickness=1', 'BorderBrush:=$PrismLip')
+        'Background:=$PrismSheet', 'CornerRadius=15')
     quick_settings(scheme, add, paint)
 
     # Only the native toast plate. Content, accessibility, timing and dismissal
@@ -153,13 +140,11 @@ def build(scheme):
         scheme.request, 'Background:=$PrismCenter','CornerRadius=13',
         'BorderThickness=1','BorderBrush:=$PrismRim')
     add('Grid#NotificationCenterTopBanner',
-        'Background:=$PrismCrown', 'CornerRadius=15,15,0,0',
-        'BorderThickness=0,1,0,1', 'BorderBrush:=$PrismLip')
+        'Background:=$PrismCrown', 'CornerRadius=15,15,0,0')
     add('Grid#NotificationCenterGrid > * > ActionCenter.FlexibleItemView',
         'CornerRadius=10')
     add('Grid#NotificationCenterGrid > * > Border#ItemOpaquePlating',
-        'Background:=$PrismCard', 'CornerRadius=10',
-        'BorderThickness=1', 'BorderBrush:=$PrismThread')
+        'Background:=$PrismCard', 'CornerRadius=10')
     add('Grid#NotificationCenterGrid > * > Button#DismissButton, '
         'Grid#NotificationCenterGrid > * > Button#SettingsButton, '
         'Windows.UI.Xaml.Controls.Primitives.ToggleButton#DoNotDisturbButton',
@@ -167,23 +152,19 @@ def build(scheme):
 
     # Preserve calendar selection, today, focus timer and the collapsed view.
     add('StackPanel#CalendarHeader', 'Background:=$PrismCrown',
-        'CornerRadius=15,15,0,0', 'BorderThickness=0,1,0,0',
-        'BorderBrush:=$PrismLip')
+        'CornerRadius=15,15,0,0')
     add('Border#CalendarHeaderMinimizedOverlay',
-        'Background:=$PrismSheet', 'CornerRadius=15', 'BorderThickness=1',
-        'BorderBrush:=$PrismLip')
+        'Background:=$PrismSheet', 'CornerRadius=15')
     add('ScrollViewer#CalendarControlScrollViewer', 'Background=Transparent')
     add('ScrollViewer#CalendarControlScrollViewer > Border#Root',
-        'Background:=$PrismCard', 'CornerRadius=10', 'BorderThickness=1',
-        'BorderBrush:=$PrismThread')
-    add('Grid#FocusGrid', 'Background:=$PrismWell', 'CornerRadius=0,0,15,15',
-        'BorderThickness=0,1,0,0', 'BorderBrush:=$PrismThread')
+        'Background:=$PrismCard', 'CornerRadius=10')
+    add('Grid#FocusGrid', 'Background:=$PrismWell', 'CornerRadius=0,0,15,15')
     buttons = ('Button#ClearAll', 'Button#ExpandCollapseButton')
     add(', '.join(buttons) + ', CalendarView#CalendarControl > Border > Grid > Grid > Button',
         'CornerRadius=8')
     add(', '.join(b+' > ContentPresenter#ContentPresenter@CommonStates' for b in buttons),
         'CornerRadius=8', 'Background@PointerOver:=$PrismPick',
-        'BorderBrush@PointerOver:=$PrismThread', 'Background@Pressed:=$PrismPressed')
+        'Background@Pressed:=$PrismPressed')
 
     referenced = {name for item in model['controlStyles'] for row in item['styles']
                   for name in re.findall(r'\$(\w+)', row)}

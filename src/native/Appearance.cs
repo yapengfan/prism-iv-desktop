@@ -89,9 +89,9 @@ namespace Prism
                 int index=i;
                 var p=Art.Palettes[i];
                 bool selected=i==Theme.Index;
-                var title=UI.T(p[0],14,null,selected);
-                var subtitle=UI.T(p[1],11.5,selected?Theme.Text:Theme.Muted);
-                var text=UI.Col(title,subtitle); text.Width=142;
+                var title=UI.T(p[0],14,selected?Theme.B(Theme.Accent):Theme.Text,selected);
+                var subtitle=UI.T(p[1],11.5,Theme.Muted);
+                var text=UI.Col(title,subtitle); text.Width=156;
                 var row=UI.Row(Swatch(i),UI.Gap(text,13),selected?UI.Icon("check",19,Theme.Text):null);
                 var btn=UI.Btn(row,p[0]+(selected?"，已选中":""),()=>{
                     if(Theme.Index==index)return;
@@ -101,7 +101,7 @@ namespace Prism
                 btn.HorizontalContentAlignment=HorizontalAlignment.Left;
                 btn.Padding=new Thickness(12,0,0,0); btn.Margin=new Thickness(0,1,0,1);
                 btn.ToolTip=p[1]+" · "+(p[2]=="night"?"深色":"浅色");
-                if(selected)btn.Background=Theme.Select;
+                if(selected)btn.Background=Theme.Hover;
                 Tag(btn,p[0]);
                 palette.Children.Add(btn);
             }
@@ -110,17 +110,15 @@ namespace Prism
 
             // The miniature uses the very same glass and outlines as the Dock.
             var sample = Add(new Grid { IsHitTestVisible=false },304,0,480,86);
-            var demo = new Grid {Width=276,Height=60,RenderTransformOrigin=new Point(.5,.5)};
-            demo.Children.Add(new Glass("dock",30));
+            var demo = new Grid {Width=276,Height=52,RenderTransformOrigin=new Point(.5,.5)};
+            demo.Children.Add(new Glass("dock",26));
             var apps=UI.Row();
             apps.HorizontalAlignment=HorizontalAlignment.Center;
             foreach(var icon in new[]{"files","search","overview","project","trash"})
             {
                 var slot=new Grid{Width=51,Height=49};
-                if(icon=="files")slot.Children.Add(new Glass("thumb",12){Width=40,Height=40});
+                if(icon=="files")slot.Children.Add(new Glass("thumb",10){Width=35,Height=35});
                 var glyph=UI.Icon(icon,25,Theme.Text);
-                if(icon=="files" && Theme.Dark)
-                    glyph.Effect=new System.Windows.Media.Effects.DropShadowEffect {ShadowDepth=.7,BlurRadius=3,Opacity=.70};
                 slot.Children.Add(glyph); apps.Children.Add(slot);
             }
             demo.Children.Add(apps); sample.Children.Add(demo);
@@ -143,14 +141,14 @@ namespace Prism
                         select(index); Commit(label);
                     },(width-8)/labels.Length,32,8,!on);
                     if(help!=null)btn.ToolTip=help;
-                    if(on){btn.Background=Theme.Select;btn.BorderBrush=Theme.Rim;btn.BorderThickness=new Thickness(.8);}
+                    if(on)btn.Background=Theme.Select;
                     Tag(btn,label); group.Children.Add(btn);
                 }
-                Add(new Border { Background=Theme.B(Theme.Dark?Colors.White:Colors.Black,.052),
+                Add(new Border { Background=Theme.B(Theme.Dark?Colors.White:Colors.Black,.038),
                     CornerRadius=new CornerRadius(12),Padding=new Thickness(4),Child=group },x,y,width,40);
             }
-            Choices(310,180,"明暗",new[]{"浅色","深色"},Theme.Dark?1:0,v=>Theme.Dark=v==1);
-            Choices(500,277,"Dock 显示",new[]{"智能避让","仅桌面","常驻","贴边隐藏"},Theme.Avoid,v=>Theme.Avoid=v,
+            Choices(310,157,"明暗",new[]{"浅色","深色"},Theme.Dark?1:0,v=>Theme.Dark=v==1);
+            Choices(477,300,"Dock 显示",new[]{"智能避让","仅桌面","常驻","贴边隐藏"},Theme.Avoid,v=>Theme.Avoid=v,
                 "桌面、普通窗口和分屏时常显。前台窗口最大化时收起，在底边稍停或下推即可唤出。全屏时让位。");
 
             void Range(double y,string title,int current,int min,int max,Func<int,string> format,Action<int> set,Action<int> preview=null)
@@ -184,10 +182,10 @@ namespace Prism
                 btn.ToolTip=tip; Tag(btn,title); Add(btn,x,y,214,37);
             }
             Toggle(304,314,"双色图标","palette",Theme.Duo,()=>Theme.Duo=!Theme.Duo,"用主题色强调图标的第二层线条");
-            Toggle(561,314,"流光动效","sliders",Theme.Motion,()=>Theme.Motion=!Theme.Motion,"控制流光与按键动画");
-            Toggle(304,353,"Dock 状态区","sliders",Theme.DockStatus,()=>Theme.DockStatus=!Theme.DockStatus,"在 Dock 右端显示明暗、网络、快捷设置、通知和时间");
-            Toggle(561,353,"电池省电","power",Theme.PowerSave,()=>Theme.PowerSave=!Theme.PowerSave,"使用电池时减少动效");
-            Toggle(561,391,"忙时静止","sliders",Theme.Adaptive,()=>Theme.Adaptive=!Theme.Adaptive,"前台应用繁忙或内存紧张时暂停装饰动画与动态预览，负载降低后自动恢复");
+            Toggle(561,314,"流光动效","glide",Theme.Motion,()=>Theme.Motion=!Theme.Motion,"控制流光与按键动画");
+            Toggle(304,353,"Dock 状态区","dockstatus",Theme.DockStatus,()=>Theme.DockStatus=!Theme.DockStatus,"在 Dock 右端显示明暗、网络、快捷设置、通知和时间");
+            Toggle(561,353,"电池省电","battery",Theme.PowerSave,()=>Theme.PowerSave=!Theme.PowerSave,"使用电池时减少动效");
+            Toggle(561,391,"忙时静止","adaptive",Theme.Adaptive,()=>Theme.Adaptive=!Theme.Adaptive,"前台应用繁忙或内存紧张时暂停装饰动画与动态预览，负载降低后自动恢复");
             return root;
         }
 
@@ -201,8 +199,7 @@ namespace Prism
             brush.GradientStops.Add(new GradientStop(index<5?f[1]:f[0],.35));
             brush.GradientStops.Add(new GradientStop(index<5?f[2]:c[1],.8));
             brush.GradientStops.Add(new GradientStop(index<5?f[3]:f[2],1));
-            var border=new Border {Width=54,Height=27,CornerRadius=new CornerRadius(8),
-                Background=brush, BorderBrush=Theme.B(Colors.White,.6),BorderThickness=new Thickness(.8)};
+            var border=new Border {Width=40,Height=17,CornerRadius=new CornerRadius(8.5),Background=brush};
             return border;
         }
 

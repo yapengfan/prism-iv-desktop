@@ -16,7 +16,7 @@
 需要完整的 Windows 桌面环境。本项目使用 Windows 的 .NET Framework 运行时引用、WPF、Windows Runtime 和系统 SDK。编译脚本从标准安装目录中选择最高版本的 x64 SDK。建议在本地可写的短路径中解压或检出标签。
 
 ```powershell
-git clone --branch v2.3.4 --depth 1 https://github.com/yapengfan/prism-iv-desktop.git
+git clone --branch v2.3.5 --depth 1 https://github.com/yapengfan/prism-iv-desktop.git
 Set-Location .\prism-iv-desktop
 .\build.ps1
 .\src\native\bin\Prism.exe --preview
@@ -70,7 +70,7 @@ try {
 
 ## 可选的发行签名
 
-**GitHub 上的 2.3.4 便携包未签名。** 默认构建不接触证书。发行维护者如已有当前用户证书库中的可信代码签名证书，可用下面的命令构建另行签名的副本。两个变量分别代表证书指纹和维护者信任的 HTTPS 时间戳服务。签名会向该服务申请时间戳。
+**GitHub 上的 2.3.5 便携包未签名。** 默认构建不接触证书。发行维护者如已有当前用户证书库中的可信代码签名证书，可用下面的命令构建另行签名的副本。两个变量分别代表证书指纹和维护者信任的 HTTPS 时间戳服务。签名会向该服务申请时间戳。
 
 ```powershell
 .\build.ps1 -Test -Package -SigningThumbprint $thumbprint -TimestampServer $timestampServer
@@ -90,10 +90,14 @@ try {
 python -B .\scripts\regenerate_themes.py --mods ..\windhawk-mods\mods
 ```
 
-生成器把换行规范化为 LF，核对每个上游文件及其设置声明的 SHA-256，在临时目录提取声明、读取本项目的模板和 `Art.cs`，再检查 15 套深浅主题的结构、字段和生成结果。临时声明不会进入仓库。本标签的 `profiles.json` SHA-256 为 `c78b3785650af8ca5cdb8775c7fb95db566d39644343d09b43c5ec16ccee981f`。
+生成器把换行规范化为 LF，核对每个上游文件及其设置声明的 SHA-256，在临时目录提取声明、读取本项目的模板和 `Art.cs`，再检查 15 套深浅主题的结构、字段和生成结果。临时声明不会进入仓库。本标签的 `profiles.json` SHA-256 为 `c09a72f98c0cb28407eb68664bf6d9969cfaec2e3d53ed11b8438390db68a34a`。
 
 ## 可复核的范围
 
 编译使用确定性选项，归档固定文件顺序和时间。不同 SDK、系统引用和压缩库版本仍可能影响字节结果。请按发布页校验下载的包。在相同环境中，可以用上面的命令重建并比较 `Prism.exe` 的 SHA-256。
+
+视觉回归在测试进程中使用 WPF 离屏渲染。锁屏或没有可用显示器时，WPF 可能生成全透明的位图。编译脚本仅为 QA 目录中的测试程序写入同名的 .exe.config，让这些进程在无显示设备时仍可渲染。这个选项不进入便携包，也不会更改 Windows 全局设置。
+
+`OpticsTest` 检查 15 套主题的深浅两种模式、6 档 DPI 的轮廓计算、7 种符号尺寸、10 种文件图标尺寸和选中态配色。`DockPressureTest` 另外在 80%、100%、115% 和 125% 四档检查运行指示点、悬停镜片间距及点击区域。`GlassBusyTest` 逐像素核对局部上传的光带，模拟合成器连续繁忙和较长时间无法写入时的恢复。
 
 隔离测试无法覆盖所有显卡、缩放组合、第三方软件、设备策略或 Windows 更新。实机检查请使用专门的测试账户，分别覆盖普通用户、无 Windhawk、登录和注销、任务栏恢复、无 D 盘、多屏与不同 DPI。先阅读[恢复说明](RECOVERY.md)。

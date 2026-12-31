@@ -32,7 +32,7 @@ namespace Prism {
    dc.DrawRectangle(Brushes.Transparent,null,new Rect(size));
    bool dark=Theme.Dark;
    bool contrast=SystemParameters.HighContrast;
-   double h=held?19:hot?18:16;
+   double h=contrast?16:held?14:hot?12:10;
    var r=new Rect(1,mid-h*.5,size.Width-2,h);
    if(contrast){
     dc.DrawRoundedRectangle(SystemColors.WindowBrush,Fine(SystemColors.WindowTextBrush,1.3),r,9,9);
@@ -50,31 +50,34 @@ namespace Prism {
    var clip=new RectangleGeometry(r,h*.5,h*.5);clip.Freeze();dc.PushClip(clip);
    var tint=Ramp(0,.5,1,.5,Stop(0,Theme.Sea,dark?.30:.45),Stop(.57,Theme.Sky,.19),Stop(1,Theme.Sun,.27));
    dc.DrawRectangle(tint,null,new Rect(1,r.Top,cx-1,h));
-   dc.DrawRectangle(Ramp(0,0,0,1,Stop(0,ink,.13),Stop(.28,ink,.011),Stop(.72,ink,.016),Stop(1,ink,.08)),null,r);
+   dc.DrawRectangle(Ramp(0,0,0,1,Stop(0,ink,.07),Stop(.45,ink,.0),Stop(1,ink,.04)),null,r);
    // A moving pool follows the actual thumb position. The second beam is
    // intentionally much fainter so three adjacent controls remain quiet.
-   double power=held?.61:hot?.39:.25;
+   double power=held?.54:hot?.34:.12;
    dc.DrawRectangle(Pool(Mix(ice,gold,value),power,value,.64,.20,.70),null,r);
    var ray=Ribbon(r,value,false);
    var glow=Ramp(0,.5,1,.5,Stop(0,ice,.32),Stop(.51,Theme.Sky,.09),Stop(.83,gold,.2),Stop(1,Theme.Tint,.44));
    var line=Ramp(0,.5,1,.5,Stop(0,ice,.93),Stop(.32,Theme.Sky,.38),Stop(.55,ink,.11),Stop(.82,gold,.54),Stop(1,Theme.Tint,.88));
-   dc.DrawGeometry(null,Fine(glow,3.7),ray);
-   dc.DrawGeometry(null,Fine(line,1.15),ray);
-   dc.DrawGeometry(null,Fine(glow,.88),Ribbon(r,value,true));
+   dc.DrawGeometry(null,Fine(glow,held?3.1:2.25),ray);
+   dc.DrawGeometry(null,Fine(line,.92),ray);
+   if(hot||held)dc.DrawGeometry(null,Fine(glow,.8),Ribbon(r,value,true));
    dc.Pop();
-   Edge(dc,r,h*.5,Ramp(0,.45,1,.55,Stop(0,ice,.76),Stop(.32,ink,.24),Stop(.70,ink,.14),Stop(1,gold,.78)),.83);
-   if(!dark)Edge(dc,r,h*.5,Fill(Black,.23),.77);
+   Edge(dc,r,h*.5,dark?Ramp(0,.36,1,.64,Stop(0,ice,.52),Stop(.32,ink,.14),Stop(.69,ink,.092),Stop(1,gold,.56)):Fill(Theme.Accent,.32),.74);
    if(steps){
     for(int i=0;i<=4;i++){
      double px=11+width*i*.25;
      if(Math.Abs(px-cx)>9)dc.DrawEllipse(Fill(ink,px<cx?.73:.43),null,new Point(px,mid),1.55,1.55);
     }
    }
-   double rad=held?8.5:hot?7.65:6.9;
+   double rad=held?8.35:hot?7.55:6.9;
    var sphere=new Rect(cx-rad,mid-rad,2*rad,2*rad);
-   dc.DrawEllipse(Fill(Black,dark?.28:.16),null,new Point(cx,mid+1.15),rad+.6,rad+.6);
-   PaintThumb(dc,sphere,rad,ice,gold,dark,false,Theme.Ink);
-   Edge(dc,sphere,rad,Fill(dark?White:Theme.Accent,dark?.95:.88),dark?.94:1.1);
+   // A single luminous bead stands proud of the quieter track. The
+   // reflective centre travels with the actual value, also from the keyboard.
+   var bead=Ramp(0,.36,1,.64,Stop(0,Mix(ice,White,.39)),Stop(.48,White),Stop(1,Mix(gold,White,.38)));
+   Brush edge=dark?Ramp(0,.32,1,.68,Stop(0,ice),Stop(.55,White),Stop(1,gold)):Fill(Theme.Accent,.87);
+   dc.DrawEllipse(Fill(Black,dark?.37:.18),null,new Point(cx,mid+.85),rad+.72,rad+.72);
+   dc.DrawEllipse(bead,null,pos,rad,rad);
+   Edge(dc,sphere,rad,edge,dark?.85:1.12);
    if(focus)dc.DrawEllipse(null,Fine(Fill(Theme.Accent,.95),1.2),pos,10.15,10.15);
   }
 
@@ -86,32 +89,29 @@ namespace Prism {
      dc.DrawRoundedRectangle(On?SystemColors.HighlightBrush:SystemColors.WindowBrush,
        Fine(SystemColors.WindowTextBrush,1.3),r,11,11);return;
     }
+    r.Inflate(-1.5,-1.5);
     if(On){
-     var ice=Mix(Theme.Sea,White,.14);var gold=Mix(Theme.Sun,Theme.Tint,.28);
      var baseInk=Theme.Dark?Black:Theme.Accent;
-     var left=Mix(baseInk,Theme.Sea,Theme.Dark?.46:.65);
-     var right=Mix(baseInk,Theme.Sun,Theme.Dark?.57:.65);
-     dc.DrawRoundedRectangle(Ramp(0,.43,1,.57,Stop(0,left),Stop(.42,Mix(baseInk,Theme.Sky,.55)),Stop(.93,right)),null,r,11,11);
-     dc.DrawRoundedRectangle(Pool(ice,.63,.16,.66,.52,.50),null,r,11,11);
-     dc.DrawRoundedRectangle(Ramp(0,0,0,1,Stop(0,White,.31),Stop(.28,White,0),Stop(.75,White,.08),Stop(1,gold,.28)),null,r,11,11);
-     Edge(dc,r,11,Ramp(0,.46,1,.54,Stop(0,ice),Stop(.4,White,.57),Stop(.82,gold),Stop(1,White)),1.02);
+     var left=Mix(baseInk,Theme.Sea,Theme.Dark?.68:.51);
+     var right=Mix(baseInk,Theme.Sun,Theme.Dark?.60:.34);
+     dc.DrawRoundedRectangle(Ramp(0,.4,1,.60,Stop(0,left),Stop(.44,Mix(baseInk,Theme.Sky,Theme.Dark?.55:.35)),Stop(1,right)),null,r,9,9);
+     Edge(dc,r,9,Theme.Dark?Ramp(0,.35,1,.65,Stop(0,Theme.Sea,.91),Stop(.53,White,.28),Stop(1,Theme.Tint,.68)):Fill(Theme.Accent,.54),.82);
     }else{
-     dc.DrawRoundedRectangle(Fill(ink,.043),null,r,11,11);
-     Edge(dc,r,11,Fill(ink,.28),1);
+     dc.DrawRoundedRectangle(Fill(ink,.059),null,r,9,9);
+     Edge(dc,r,9,Fill(ink,.27),.8);
     }
-    if(!Theme.Dark)Edge(dc,r,11,Fill(Black,.24),.75);
    }
   }
   internal static FrameworkElement Switch(bool on,bool changed){
    var g=new Grid{Width=39,Height=21,IsHitTestVisible=false};
    g.Children.Add(new SwitchFilm{On=on});
    var mover=new TranslateTransform(on?9:-9,0);
-   var bead=new Ellipse{Width=15,Height=15,RenderTransform=mover};
+   var bead=new Ellipse{Width=13,Height=13,RenderTransform=mover};
    if(SystemParameters.HighContrast)bead.Fill=on?SystemColors.HighlightTextBrush:SystemColors.WindowTextBrush;
    else{
     bead.Fill=on?Ramp(.4,0,.6,1,Stop(0,White),Stop(1,Mix(White,Theme.Tint,.32))):
       Fill(Theme.Dark?White:Black,Theme.Dark?.52:.44);
-    bead.Stroke=Fill(Black,on?.22:.11);bead.StrokeThickness=.7;
+    if(on){bead.Stroke=Fill(Black,.14);bead.StrokeThickness=.65;}
    }
    g.Children.Add(bead);
    if(changed&&Theme.Animate){

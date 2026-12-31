@@ -16,6 +16,16 @@ namespace Prism {
  internal sealed partial class Shelf {
   internal int CachedArt=>items.Count(i=>i.Art.CacheMode!=null);
   internal void ExerciseDeferred(Action<bool,string> check){
+   var normalSize=Theme.DockIconSize;
+   foreach(int pct in new[]{80,100,115,125}){
+    Theme.DockIconSize=pct;Update(true);
+    var mark=items.First().Mark;
+    double gap=((FrameworkElement)mark.Parent).Height/2-mark.Margin.Bottom-mark.Height-thumb.Height/2;
+    check(gap>=.5&&items.All(i=>i.Button.Width==68&&i.Button.Height==72),"indicator and lens clearance at "+pct+"%");
+    check(items.All(i=>UsesAppArt(i.Pin,i.Task)||(i.Art.Effect==null&&i.Art.CacheMode==null)),
+     "system marks stay vector at "+pct+"%");
+   }
+   Theme.DockIconSize=normalSize;Update(true);
    SetEdgePinned(false);proximity.Stop();SlideTo(false);Settle();
    var before=face;
    var item=new TaskItem{Handle=new IntPtr(14),Key="mock-launch",App="QA",Title="QA"};

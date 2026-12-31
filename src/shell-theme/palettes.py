@@ -97,14 +97,16 @@ class Scheme:
                 'PrismBase': blend(bg,'728B97' if d else WHITE,.086 if d else .42),
                 'PrismPane': blend(bg,self.sea,.027 if d else .036),
             }
-        backdrop = blend(bg,'778793' if d else WHITE,.28 if d else .65)
+        # Match Theme.Paint selection contrast. The three Explorer islands
+        # still share one horizontal field, with a quieter active tab.
+        backdrop = blend(bg,'8593A5' if d else 'B8C5D7',.29 if d else .54)
         return {'PrismExplorer'+k:v for k,v in {
             'Base': bg,
-            'SeaShadow': blend(bg,self.sea,.114 if d else .085),
-            'SunShadow': blend(bg,self.sun,.093 if d else .085),
-            'SelectedStart': blend(backdrop,self.sea,.25 if d else .26),
-            'SelectedCenter': blend(backdrop,WHITE if d else self.p['sky'],.115 if d else .23),
-            'SelectedEnd': blend(backdrop,self.sun,.27),
+            'SeaShadow': blend(bg,self.sea,.072 if d else .064),
+            'SunShadow': blend(bg,self.sun,.057 if d else .06),
+            'SelectedStart': blend(backdrop,self.sea,.145 if d else .105),
+            'SelectedCenter': blend(backdrop,self.p['sky'],.105 if d else .083),
+            'SelectedEnd': blend(backdrop,self.sun,.077 if d else .045),
             'Inset': '36'+blend(self.sea,WHITE,.45) if d else '83FFFFFF',
             'Hover': '1B'+blend(self.sea,WHITE,.69) if d else '18'+self.left,
             'Press': '30'+self.sea if d else '26'+self.left,
@@ -222,7 +224,7 @@ def gradient(*points, direction='0,0.5 1,0.5', opacity=1):
 class Surfaces:
     """Named native surfaces. Only touch named artwork and layout roots.
     The module guides and the built-in themes define these XAML paths. Use
-    existing template layers for the highlight, bevel, and inset respectively.
+    existing template layers for rim lighting and a single state fill.
     """
     def __init__(self, scheme, obj):
         self.scheme=scheme
@@ -245,55 +247,15 @@ class Surfaces:
         self.rules.append({'target':target,'styles':list(settings)})
 
     def make_materials(self):
-        p=self.scheme
-        d=p.dark
-        sea, sun, neutral = p.left,p.right,p.mid
-        sky = p.p['sky'] if d else blend(p.p['sky'],p.p['dark'],.34)
-        top, bottom = blend(sea,WHITE,.51),blend(sun,WHITE,.48)
-        def color(c, a):
-            return '#'+format(a,'02X')+c
-        # Distinct glints at the two ends fade into a low-contrast middle.
-        b=self.brush
-        b['PrismRim']=gradient((0,color(sea,192)),(.09,color(sky,128)),
-            (.19,color(top,161 if d else 216)),(.36,color(neutral,62)),
-            (.55,color(neutral,34)),(.74,color(bottom,132 if d else 203)),
-            (.88,color(sun,116)),(1,color(sun,197)),direction='0,0.37 1,0.63')
-        b['PrismThread']=gradient((0,color(sea,87)),(.22,color(neutral,41)),
-            (.59,color(neutral,24)),(.82,color(bottom,69)),(1,color(sun,90)))
-        # Vertical light and shade across a 1 DIP stroke. No shadow effects
-        # or shader plug-ins are attached to a frame, control or child.
-        b['PrismLip']=gradient((0,color(WHITE,132 if d else 244)),
-            (.21,color(top,42)),(.55,color(neutral,18)),(.87,color(BLACK,56)),
-            (1,color(bottom,114 if d else 152)),direction='0,0 0,1')
-        b['PrismWell']=gradient((0,color(BLACK,105 if d else 37)),
-            (.09,color(BLACK,54 if d else 12)),(.36,color(BLACK,35 if d else 6)),
-            (.87,color(WHITE,7 if d else 69)),(1,color(WHITE,25 if d else 161)),
-            direction='0,0 0,1')
-        b['PrismPaneEdge']=gradient((0,color(sea,141)),(.32,color(neutral,35)),
-            (.79,color(neutral,24)),(1,color(sun,113)),direction='0,0 0,1')
-        b['PrismSheet']=gradient((0,color(WHITE,47 if d else 199)),
-            (.065,color(WHITE,19 if d else 118)),(.6,color(WHITE,11 if d else 81)),
-            (.94,color(neutral,6 if d else 10)),(1,color(BLACK,34 if d else 17)),
-            direction='0,0 0,1')
-        # Avoid buying a blur surface for every repeated menu or app item.
-        b['PrismWash']=gradient((0,color(sea,45)),(.35,color(top,25 if d else 91)),
-            (.67,color(neutral,20)),(1,color(sun,39)),direction='0,0.15 1,0.85')
-        b['PrismPick']=gradient((0,color(sea,74)),(.34,color(sky,43)),
-            (.68,color(neutral,29)),(1,color(sun,62)),direction='0,0.32 1,0.68')
-        b['PrismPressed']=gradient((0,color(BLACK,87 if d else 45)),
-            (.16,color(BLACK,43 if d else 27)),(.68,color(sea,29)),
-            (1,color(bottom,45)),direction='0,0 0,1')
-
-    def quiet(self):
         # Reserve the split-colour specular edge for the outside of a surface.
         # Repeated rows use a single low-opacity paint, never a highlight band.
         p=self.scheme
         def solid(color,alpha):
             return f'<SolidColorBrush Color="#{alpha:02X}{color}"/>'
         b=self.brush
-        b['PrismRim']=gradient((0,'#69'+p.left),(.28,'#30'+p.mid),
-                               (.63,'#23'+p.mid),(1,'#60'+p.right),
-                               direction='0,0.37 1,0.63')
+        b['PrismRim']=gradient((0,'#65'+p.left),(.28,'#29'+p.mid),
+                               (.63,'#19'+p.mid),(1,'#54'+p.right),
+                               direction='0,.07 1,.93')
         neutral=WHITE if p.dark else p.p['dark']
         b['PrismSheet']=solid(WHITE,12 if p.dark else 93)
         b['PrismWell']=solid(neutral,18 if p.dark else 13)
@@ -389,17 +351,15 @@ class Surfaces:
                  'Padding=4')
 
     def notifications(self):
-        # Only the individual Quick Settings controls carry a lens. Keep
-        # explicit removals of native seams, including the L1 battery row.
-        self.brush['PrismTile']=self.brush['PrismWell']
-        self.brush['PrismCard']=self.brush['PrismSheet']
+        # Win+A keeps the two joined presenters of each split switch. Leave
+        # the L1 battery row and all other inner regions free of extra rims.
         for item in self.rules:
             if ('Background:=$PrismCenter' in item['styles'] or
                 item['target'].startswith(('ContentControl#TogglesGroup >','ContentControl#SlidersGroup >'))):
                 continue
-            item['styles']=[s for s in item['styles']
-                            if not s.startswith(('BorderBrush','BorderThickness'))
-                            or s in ('BorderThickness=0','BorderBrush=Transparent')]
+            assert all(not s.startswith(('BorderBrush','BorderThickness'))
+                       or s in ('BorderThickness=0','BorderBrush=Transparent')
+                       for s in item['styles']),item['target']
 
     def taskbar(self):
         # DockLike in Taskbar Styler 1.11.2 already handles the two native
@@ -410,6 +370,8 @@ class Surfaces:
         self.obj['theme']='DockLike'
         p=self.scheme
         d=p.dark
+        self.brush['PrismThread']=gradient((0,'#47'+p.left),(.32,'#18'+p.mid),
+                                           (.69,'#13'+p.mid),(1,'#4F'+p.right))
         sky=p.p['sky']
         pearl=blend(sky,p.p['tint'],.56)
         ice=blend(p.sea,WHITE,.50)
@@ -421,20 +383,16 @@ class Surfaces:
         # Its tight core falls beneath the icon art. Leave a quiet centre for
         # the Search field, badges, open applications and native task labels.
         self.brush['PrismDockFilm']=gradient(
-            (0,coat(WHITE,71 if d else 205)),(.052,coat(ice,23 if d else 77)),
-            (.22,coat(p.base,11)),(.56,coat(p.base,9)),
-            (.70,coat(sky,12 if d else 22)),
-            (.794,coat(ice if d else p.left,56 if d else 28)),
-            (.847,coat(pearl if d else p.right,142 if d else 58)),
-            (.87,coat(WHITE,232 if d else 254)),
-            (.899,coat(amber if d else p.right,109 if d else 66)),
-            (.952,coat(amber if d else p.left,50 if d else 36)),
-            (1,coat(BLACK,39 if d else 16)),direction='0,0 0.00018,1')
+            (0,coat(WHITE,29 if d else 99)),(.3,coat(p.base,5)),
+            (.74,coat(sky,8 if d else 14)),
+            (.835,coat(ice if d else p.left,34 if d else 24)),
+            (.862,coat(pearl if d else p.right,96 if d else 43)),
+            (.877,coat(WHITE,206 if d else 238)),
+            (.894,coat(amber if d else p.right,73 if d else 46)),
+            (1,coat(amber if d else p.left,15 if d else 9)),direction='0,0 0.00018,1')
         self.brush['PrismDockEdge']=gradient(
-            (0,coat(p.left,221)),(.085,coat(ice,193)),(.22,coat(p.left,146)),
-            (.41,coat(p.mid,78)),(.63,coat(p.mid,61)),
-            (.82,coat(p.right,155)),(.93,coat(amber,217)),(1,coat(p.right,236)),
-            direction='0,0.37 1,0.63')
+            (0,coat(p.left,164)),(.24,coat(ice,69)),(.54,coat(p.mid,38)),
+            (.87,coat(p.right,93)),(1,coat(amber,174)),direction='0,.07 1,.93')
 
         # Compact native search button. Do not alter Windows taskbar preferences.
         search='SearchUx.SearchUI.SearchBoxButton#SearchBox'
@@ -460,7 +418,7 @@ class Surfaces:
                  'Background:={{TrayInFrameWidth==``?`$PrismBar`:skip()}}')
         self.add('Taskbar.TaskbarFrame > Grid#RootGrid > Taskbar.TaskbarBackground > Grid',
                  'Background:={{TrayInFrameWidth==``?`$PrismDockFilm`:`$PrismBar`}}',
-                 'BorderBrush:=$PrismDockEdge','BorderThickness=1,1,1,2',
+                 'BorderBrush:=$PrismDockEdge','BorderThickness=1',
                  'CornerRadius=22')
         self.add('StackPanel#SystemTrayFrameGrid, Grid#SystemTrayFrameGrid',
                  'Background:=$PrismBar','BorderBrush:=$PrismRim',
@@ -472,16 +430,16 @@ class Surfaces:
         for prefix in ('Grid#IconPanel@CommonStates','Taskbar.TaskListButtonPanel@CommonStates',
                        'SearchUx.SearchUI.SearchButtonRootGrid#'):
             self.change(prefix,'BorderThickness=1','Margin=1,2,1,2',
-                        'BorderBrush@InactivePointerOver:=$PrismThread',
-                        'BorderBrush@ActiveNormal:=$PrismLip',
+                        'BorderBrush@InactivePointerOver=Transparent',
+                        'BorderBrush@ActiveNormal:=$PrismThread',
                         'BorderBrush@ActivePointerOver:=$PrismRim',
-                        'BorderBrush@ActivePressed:=$PrismPaneEdge',
+                        'BorderBrush@ActivePressed:=$PrismThread',
                         'Background@ActivePressed:=$PrismPressed',
                         'Background@InactivePressed:=$PrismPressed')
-        self.change('Grid#IconPanel@CommonStates','BorderBrush@MultiWindowActive:=$PrismRim',
-                    'BorderBrush@MultiWindowPointerOver:=$PrismThread')
+        self.change('Grid#IconPanel@CommonStates','BorderBrush@MultiWindowActive:=$PrismThread',
+                    'BorderBrush@MultiWindowPointerOver=Transparent')
         self.change('Border#SearchPillBackgroundElement','Background:=$PrismWell',
-                    'BorderThickness=1','BorderBrush:=$PrismThread')
+                    'BorderThickness=1','BorderBrush=Transparent')
         self.change('Taskbar.TaskItemThumbnailView >','BorderBrush@PointerOver:=$PrismRim',
                     'BorderThickness@PointerOver=1')
         self.change('Border#HoverFlyoutBackground','CornerRadius=12')
@@ -499,8 +457,6 @@ class Surfaces:
                  'CornerRadius=11','BorderBrush:=$PrismRim','BorderThickness=1')
 
     def apply(self, kind):
-        if kind!='taskbar':
-            self.quiet()
         getattr(self,kind)()
         from shell_details import taskbar,secondary
         if kind=='taskbar': taskbar(self)
@@ -525,11 +481,26 @@ def check_button_contrast(scheme, constants):
     bar=brushes['PrismBar'].attrib
     surface=blend(WHITE if scheme.dark else BLACK,bar['TintColor'][1:],float(bar['TintOpacity']))
     for name in ('PrismActiveHover','PrismActive','PrismHover','PrismPressed'):
-        for stop in brushes[name]:
+        brush=brushes[name]
+        for stop in ([brush] if brush.tag=='SolidColorBrush' else brush):
             value=stop.attrib['Color'][1:]
             color=blend(surface,value[2:],int(value[:2],16)/255)
             lo,hi=sorted((luminance(color),luminance(scheme.text)))
             assert (hi+.05)/(lo+.05)>=4.5,(scheme.p['name'],name,color)
+
+
+def check_rail(obj, compact):
+    # Optical insets must never reduce the native pointer area or move the
+    # value anchor. Keep both rails within a small vector pass budget.
+    template,=(s.split(':=',1)[1] for rule in obj['controlStyles'] for s in rule['styles']
+               if s.startswith('Template:=<ControlTemplate TargetType="Slider">'))
+    root=ET.fromstring('<Root xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">'+template+'</Root>')
+    thumb,=root.iter('Thumb')
+    assert thumb.get('Width')==thumb.get('Height')==('22' if compact else '32')
+    host=next(e for e in root.iter('Grid') if 'Grid.ColumnSpan' in e.attrib)
+    assert host.get('IsHitTestVisible')=='False' and host.get('BorderThickness')=='1'
+    assert host.get('Margin')==('0,2,0,2' if compact else '0,3,0,3')
+    assert 2<=len(root.findall('.//Path'))<=5
 
 
 def verify(fields,schema,scheme,kind):
@@ -537,6 +508,8 @@ def verify(fields,schema,scheme,kind):
     obj=common.nest(fields)
     common.validate(obj,schema)
     common.checkstyles(obj)
+    if kind in ('taskbar','notifications'):
+        check_rail(obj,kind=='taskbar')
     if kind=='taskbar':
         check_button_contrast(scheme,obj['styleConstants'])
     serialized=yaml.safe_dump(obj,sort_keys=False,allow_unicode=True,width=1600)

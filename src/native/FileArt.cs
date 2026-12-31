@@ -14,9 +14,9 @@ namespace Prism
 {
     internal static partial class FileArt
     {
-        // This vector cache is keyed by visual role only. The browser can
-        // replace placeholders asynchronously without changing the layout.
-        static readonly Dictionary<string,DrawingImage> cache = new Dictionary<string,DrawingImage>();
+        // The key contains only the visual role and rounded icon size. No
+        // paths or file metadata survive in the vector cache.
+        static readonly Dictionary<(string,int),DrawingImage> cache = new Dictionary<(string,int),DrawingImage>();
         static int palette = -1;
         static string Kind(string path, bool directory)
         {
@@ -58,21 +58,23 @@ namespace Prism
         {
             int style=Theme.Index*4+(Theme.Dark?2:0)+(Theme.Duo?1:0);
             if (style!=palette) { cache.Clear(); palette=style; }
-            int weight=size<20?5:size<27?4:size<37?3:size<54?2:1;
-            string key=kind+weight;
-            if(!cache.TryGetValue(key,out var drawing))
-                cache[key]=drawing=Draw(kind,weight);
+            int units=Math.Max(12,Math.Min(144,(int)Math.Round(size)));
+            var key=(kind,units);
+            if(!cache.TryGetValue(key,out var drawing)){
+                if(cache.Count>=320)cache.Clear();
+                cache[key]=drawing=Draw(kind,units);
+            }
             return drawing;
         }
 
-        static DrawingImage Draw(string kind,int weight)
+        static DrawingImage Draw(string kind,int units)
         {
-            bool dark=Theme.Dark, small=weight>=3;
+            bool dark=Theme.Dark, small=units<37;
             bool folder=kind=="folder" || kind.StartsWith("place-");
             bool disk=kind=="disk" || kind=="system";
             bool warm=kind=="pdf" || kind=="slides" || kind=="zip" || kind=="video";
             Color mix(Color a,Color b,double t)=>Theme.Blend(a,b,t);
-            Color white=Colors.White, ink=((SolidColorBrush)Theme.Text).Color;
+            Color ink=((SolidColorBrush)Theme.Text).Color;
             Color cold=mix(Theme.Sea,ink,dark?.28:.48), hot=mix(Theme.Sun,ink,dark?.20:.54);
             Color tint=warm?hot:cold;
             if (kind=="doc" || kind=="code" || kind=="music") tint=mix(Theme.Sky,ink,dark?.30:.50);
@@ -84,11 +86,16 @@ namespace Prism
                 for(int i=0;i<colors.Length;i++) b.GradientStops.Add(new GradientStop(colors[i],i/(colors.Length-1d)));
                 return b;
             }
-            double line=weight==5?4.6:weight==4?4:weight==3?3:weight==2?2.35:1.65;
-            var edge=light(1,.34,tint,mix(ink,tint,.26),mix(tint,hot,folder||disk?.72:.25));
-            var film=light(0,1,a(tint,.30),a(tint,.07),a(tint,.16),a(tint,.39));
-            var glow=light(1,.08,a(tint,.19),a(tint,.73),a(white,.92),a(hot,.42));
-            var mark=Theme.B(Theme.Duo?tint:ink);
+            // Keep the displayed line weight continuous at every list/tile
+            // zoom step, then convert from DIPs to the 64-unit artboard.
+            double line=Math.Min(1.82,1.06+.0064*units)*64/units;
+            double symbol=small?line*.91:line;
+            Color edgeA=mix(tint,ink,dark?.12:.31);
+            Color edgeB=mix(tint,hot,folder||disk?.72:.24);
+            var edge=light(.87,1,a(edgeA,.98),a(mix(ink,tint,.45),.84),a(edgeB,.91));
+            var film=light(.7,1,a(tint,folder?.19:.11),a(tint,.055),a(edgeB,folder?.115:.072));
+            var fold=Theme.B(mix(tint,ink,.24),small?.8:.61);
+            var mark=Theme.B(Theme.Duo?mix(tint,ink,.34):ink,small?1:.93);
             var group=new DrawingGroup();
             using(var dc=group.Open())
             {
@@ -101,42 +108,38 @@ namespace Prism
                 }
                 if (folder)
                 {
-                    path("M5 23V15Q5 10 10 10H23Q25 10 27 12L32 17H54Q59 17 59 22V48Q59 54 53 54H11Q5 54 5 48Z",edge,line,film);
-                    path("M5 24H59",edge,line*.84);
-                    if(!small)
-                    {
-                        path("M7 28Q8 26 12 26H54Q57 26 57 29V40Q30 46 7 32Z",null,0,
-                             light(.75,1,a(white,.20),a(white,0)));
-                        path("M7 49C24 55 41 43 57 49",glow,1.45);
-                    }
+                    // The translucent tab is the only highlight. A single
+                    // swept shoulder keeps the silhouette clear at list size.
+                    path("M6 23V16Q6 11 11 11H23Q25 11 27 13L31 17H53Q58 17 58 22V48Q58 53 53 53H11Q6 53 6 48Z",edge,line,film);
+                    if(!small)path("M7 22V16Q7 12 11 12H23Q25 12 27 14L31 18H53Q57 18 57 22Z",null,0,
+                         light(1,0,a(tint,.18),a(tint,.038)));
+                    path("M6 24H58",fold,line*.86);
                     if (kind!="folder")
                     {
                         dc.PushTransform(new TranslateTransform(0,6));
-                        path(Marks[kind.Substring(6)],mark,2.05);
+                        path(Marks[kind.Substring(6)],mark,symbol);
                         dc.Pop();
                     }
                 }
                 else if (disk)
                 {
                     path("M5 39L11 16Q12 12 17 12H47Q52 12 53 16L59 39V46Q59 52 53 52H11Q5 52 5 46Z",edge,line,film);
-                    path("M5 41Q5 36 11 36H53Q59 36 59 41",edge,line);
+                    path("M5 41Q5 36 11 36H53Q59 36 59 41",fold,line);
                     path("M13 44H29",mark,line);
                     dc.DrawEllipse(Theme.B(cold),null,new Point(50,44),small?2.9:1.75,small?2.9:1.75);
                     if(!small)
                     {
-                        path("M7 48C16 53 43 44 57 48",glow,1.45);
                         if(kind=="system") path("M26 19H31V24H26ZM33 19H38V24H33ZM26 26H31V31H26ZM33 26H38V31H33Z",null,0,mark);
                     }
                 }
                 else
                 {
                     path("M11 10Q11 5 16 5H37L53 21V54Q53 59 48 59H16Q11 59 11 54Z",edge,line,film);
-                    path("M37 5V17Q37 21 41 21H53",edge,line*.88,Theme.B(tint,.18));
-                    if (!small) path("M13 53C23 61 40 47 51 54",glow,1.4);
+                    path("M37 5V17Q37 21 41 21H53",fold,line*.9,Theme.B(tint,.095));
                     if(Marks.TryGetValue(kind,out string lines))
                     {
                         dc.PushTransform(new TranslateTransform(0,5));
-                        path(lines,mark,small?line*.93:2.4);
+                        path(lines,mark,symbol);
                         dc.Pop();
                     }
                 }
@@ -261,12 +264,11 @@ namespace Prism
             var label=UI.T(text,14,Theme.Text,true);
             DockPanel.SetDock(label,Dock.Left);
             row.Children.Add(UI.Gap(label,0,0,16));
-            row.Children.Add(new Border{Height=1,Background=Theme.Line});
             return UI.Gap(row,8,0,8,12);
         }
         static FrameworkElement Capacity(double used)
         {
-            var grid=new Grid{Height=6};
+            var grid=new Grid{Height=4};
             var track=new Border{CornerRadius=new CornerRadius(3),Background=Theme.Line};
             Grid.SetColumnSpan(track,2);
             grid.Children.Add(track);
@@ -277,8 +279,7 @@ namespace Prism
             if(used>=.9) c=h;
             var lit=new LinearGradientBrush(c,used>=.9?Theme.Hex("EB816E"):h,0);
             if(used<.9)lit.GradientStops.Add(new GradientStop(Theme.Blend(c,Theme.Sky,.67),.55));
-            grid.Children.Add(new Border{Background=lit,CornerRadius=new CornerRadius(3),BorderBrush=Theme.Rim,
-                BorderThickness=new Thickness(0,.9,0,0)});
+            grid.Children.Add(new Border{Background=lit,CornerRadius=new CornerRadius(2)});
             return grid;
         }
 

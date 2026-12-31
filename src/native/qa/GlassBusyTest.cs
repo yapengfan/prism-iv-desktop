@@ -128,11 +128,42 @@ namespace Prism
             control.Draw();
             var expected = control.Read();
             Check(!previous.SequenceEqual(expected), "Control frame did not change");
-            WhileBusy(actual.Texture, actual.Draw).GetAwaiter().GetResult();
+            // A busy compositor can stay behind for multiple frames. Time and
+            // hover still advance, but missed frames must not re-shade the buffer.
+            void RepeatedMiss()
+            {
+                actual.Draw();
+                var work=(int[])Member(typeof(Glass),"pixels").GetValue(actual.View);
+                var before=(int[])work.Clone();
+                for(int i=0;i<12;i++)
+                {
+                    double t=1.75+i*.43, hover=i%3==0 ? -1 : (i%5)*.25;
+                    actual.View.SetTime(t,hover);
+                    control.View.SetTime(t,hover);
+                    actual.Draw();
+                }
+                Check(work.SequenceEqual(before),"Repainted on consecutive fence misses");
+            }
+            WhileBusy(actual.Texture, RepeatedMiss).GetAwaiter().GetResult();
+            control.Draw();
+            var newest = control.Read();
+            Check(!expected.SequenceEqual(newest),"Hover control did not advance");
             Check(previous.SequenceEqual(actual.Read()), "Busy draw did not preserve last good frame");
             actual.Draw();
-            Check(expected.SequenceEqual(actual.Read()), "Recovered frame differs from unblocked control");
-            Console.WriteLine("PASS preserved previous frame and recovered {0} exact pixels", expected.Length);
+            Check(newest.SequenceEqual(actual.Read()), "Recovered frame differs from unblocked control");
+            Console.WriteLine("PASS skipped 12 stalled redraws and recovered {0} exact pixels", newest.Length);
+            // Check the published subrectangle against all CPU rows as the
+            // halo moves up and back down, including previously bright rows.
+            var pixels=(int[])Member(typeof(Glass),"pixels").GetValue(actual.View);
+            for(int i=0;i<16;i++)
+            {
+                double t=7.2+i*.38, hover=i%2==0 ? .78 : -1;
+                actual.View.SetTime(t,hover);
+                control.View.SetTime(t,hover);
+                actual.Draw();
+                Check(pixels.SequenceEqual(actual.Read()),"Stale pixel outside dirty region");
+            }
+            Console.WriteLine("PASS exact full texture across 16 partial updates");
             var stale = actual.Texture;
             actual.View.SetTime(2.4, .31);
             control.View.SetTime(2.4, .31);
